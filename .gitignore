@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env
+*.log
+.DS_Store
+apps/*/dist/
+packages/*/dist/
+
+# Config local do Claude Code (pessoal)
+.claude/settings.local.json
+*.tsbuildinfo

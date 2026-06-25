@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+/* Design system via CSS variables. REGRA: nunca hardcodar cor no JSX —
+   use sempre text-[var(--text-primary)], bg-[var(--surface)], etc. */
+:root {
+  /* Texto */
+  --text-primary: #1a1d29;
+  --text-secondary: #4a5066;
+  --text-muted: #8a90a3;
+  --text-disabled: #b8bccb;
+
+  /* Superfícies */
+  --background: #f5f6fa;
+  --surface: #ffffff;
+  --surface-light: #f0f1f6;
+
+  /* Bordas */
+  --border: #e2e4ed;
+  --border-light: #eceef4;
+  --glass-bg: rgba(255, 255, 255, 0.7);
+  --glass-border: rgba(226, 228, 237, 0.8);
+
+  /* Accent (troque pela cor da sua marca) */
+  --accent: #4f46e5;
+  --accent-hover: #4338ca;
+  --accent-light: rgba(79, 70, 229, 0.1);
+  --accent-muted: rgba(79, 70, 229, 0.2);
+
+  /* Status */
+  --success: #248a01;
+  --error: #f1393b;
+  --warning: #c05a01;
+  --info: #037bcd;
+
+  /* Inputs */
+  --input-bg: #ffffff;
+  --input-border: #d8dbe6;
+
+  /* Sombras */
+  --shadow-card: 0 1px 3px rgba(16, 24, 40, 0.06);
+  --shadow-md: 0 4px 12px rgba(16, 24, 40, 0.1);
+  --shadow-lg: 0 12px 32px rgba(16, 24, 40, 0.14);
+  --shadow-dropdown: 0 8px 24px rgba(16, 24, 40, 0.12);
+
+  /* Layout */
+  --sidebar-width: 240px;
+  --sidebar-collapsed: 64px;
+  --header-height: 60px;
+  --sidebar-bg: #ffffff;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text-primary);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}

@@ -1,0 +1,38 @@
+{
+  "nav": {
+    "dashboard": "Início",
+    "tasks": "Tarefas",
+    "logout": "Sair"
+  },
+  "common": {
+    "save": "Salvar",
+    "cancel": "Cancelar",
+    "delete": "Excluir",
+    "edit": "Editar",
+    "create": "Criar",
+    "confirmTitle": "Tem certeza?",
+    "loading": "Carregando..."
+  },
+  "auth": {
+    "login": "Entrar",
+    "email": "E-mail",
+    "password": "Senha",
+    "loginTitle": "Acesse sua conta"
+  },
+  "tasks": {
+    "title": "Tarefas",
+    "new": "Nova Tarefa",
+    "empty": "Nenhuma tarefa ainda.",
+    "fieldTitle": "Título",
+    "description": "Descrição",
+    "status": "Status",
+    "priority": "Prioridade",
+    "confirmDelete": "Esta tarefa será excluída.",
+    "statusTodo": "A fazer",
+    "statusDoing": "Em andamento",
+    "statusDone": "Concluída",
+    "priorityLow": "Baixa",
+    "priorityMedium": "Média",
+    "priorityHigh": "Alta"
+  }
+}

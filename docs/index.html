@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Novo Projeto — Documentação</title>
+<style>
+  :root {
+    --text: #1a1d29; --muted: #6b7280; --bg: #f8f9fc; --surface: #fff;
+    --border: #e5e7eb; --accent: #4f46e5; --code-bg: #f3f4f6;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--text); background: var(--bg); line-height: 1.6; }
+  .layout { display: flex; max-width: 1100px; margin: 0 auto; }
+  nav { position: sticky; top: 0; align-self: flex-start; width: 220px; padding: 24px 16px;
+    height: 100vh; overflow-y: auto; border-right: 1px solid var(--border); }
+  nav h2 { font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  nav a { display: block; padding: 6px 8px; color: var(--text); text-decoration: none;
+    border-radius: 6px; font-size: .9rem; }
+  nav a:hover { background: var(--code-bg); color: var(--accent); }
+  main { flex: 1; padding: 40px 48px; max-width: 800px; }
+  h1 { font-size: 1.8rem; }
+  section { margin-bottom: 48px; padding-top: 12px; }
+  section h2 { font-size: 1.35rem; border-bottom: 2px solid var(--accent); padding-bottom: 6px;
+    display: inline-block; }
+  code { background: var(--code-bg); padding: 2px 6px; border-radius: 4px; font-size: .85em; }
+  pre { background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+    padding: 16px; overflow-x: auto; }
+  pre code { background: none; padding: 0; }
+  table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+  th, td { border: 1px solid var(--border); padding: 8px 12px; text-align: left; }
+  th { background: var(--code-bg); }
+  .note { background: #eef2ff; border-left: 3px solid var(--accent); padding: 12px 16px;
+    border-radius: 0 8px 8px 0; font-size: .9rem; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav>
+    <h2>Seções</h2>
+    <a href="#visao-geral">Visão geral</a>
+    <a href="#arquitetura">Arquitetura</a>
+    <a href="#backend">Backend</a>
+    <a href="#frontend">Frontend</a>
+    <a href="#estender">Como estender</a>
+    <a href="#operacao">Operação</a>
+  </nav>
+  <main>
+    <h1>Novo Projeto — Documentação</h1>
+    <p class="note">Esta é a narrativa para humanos. Para FATOS densos (endpoints, env vars,
+      models), veja <code>docs/reference.md</code>.</p>
+
+    <section id="visao-geral">
+      <h2>Visão geral</h2>
+      <p>Scaffold full-stack no padrão <strong>Service Layer</strong>: um backend Fastify +
+        MongoDB e um frontend React, num monorepo npm workspaces com tipos compartilhados.</p>
+      <p>O domínio de exemplo é <strong>Tarefas (Task)</strong>, com CRUD completo, multi-tenant
+        por empresa e autenticação JWT. Use-o como molde para seus próprios domínios.</p>
+    </section>
+
+    <section id="arquitetura">
+      <h2>Arquitetura</h2>
+      <p>Toda operação passa pelo <strong>Service Layer</strong>. As rotas REST são apenas uma
+        interface fina: validam o input e delegam a lógica ao service.</p>
+      <pre><code>REST Routes (Fastify) ── Service Layer ── MongoDB</code></pre>
+      <p><strong>Multi-tenancy:</strong> toda query é escopada por empresa. No MongoDB o campo
+        chama-se <code>company</code> (ObjectId); no input e no <code>req.auth</code> chama-se
+        <code>companyId</code>.</p>
+      <pre><code>novo-projeto/
+├── apps/
+│   ├── server/   # Fastify 5 (porta 3000)
+│   └── client/   # React 19 + Vite (porta 5173)
+└── packages/shared/  # tipos (DTOs, enums)</code></pre>
+    </section>
+
+    <section id="backend">
+      <h2>Backend</h2>
+      <p>Camadas em <code>apps/server/src/</code>:</p>
+      <table>
+        <tr><th>Pasta</th><th>Papel</th></tr>
+        <tr><td><code>models/</code></td><td>Schemas Mongoose</td></tr>
+        <tr><td><code>services/</code></td><td>Lógica de negócio (escopada por company)</td></tr>
+        <tr><td><code>routes/</code></td><td>Validação Zod + chamada ao service</td></tr>
+        <tr><td><code>plugins/</code></td><td>Auth (hook <code>app.authenticate</code>)</td></tr>
+        <tr><td><code>utils/</code></td><td>encryption (campos sensíveis), password (scrypt)</td></tr>
+        <tr><td><code>config/</code></td><td>env (validação Zod)</td></tr>
+      </table>
+      <p class="note">Backend é ESM: imports relativos exigem a extensão <code>.js</code>
+        (ex.: <code>import { Task } from '../models/task.js'</code>).</p>
+      <p>Autenticação: o JWT carrega <code>{ userId, companyId, role }</code>. Rotas privadas
+        usam <code>app.addHook('onRequest', app.authenticate)</code>, que popula
+        <code>req.auth</code>.</p>
+    </section>
+
+    <section id="frontend">
+      <h2>Frontend</h2>
+      <p>React 19 + Vite + Tailwind 4. Regra principal: <strong>componentizar</strong> —
+        componentes ≤ ~150 linhas.</p>
+      <table>
+        <tr><th>Pasta</th><th>Papel</th></tr>
+        <tr><td><code>routes/</code></td><td>Páginas (orquestram componentes)</td></tr>
+        <tr><td><code>components/{dominio}/</code></td><td>Componentes por domínio</td></tr>
+        <tr><td><code>hooks/</code></td><td>TanStack Query (use-tasks…)</td></tr>
+        <tr><td><code>services/</code></td><td>Chamadas à API (axios)</td></tr>
+        <tr><td><code>contexts/</code></td><td>Estado global (auth)</td></tr>
+      </table>
+      <p><strong>Design tokens:</strong> nunca hardcode cor. Use as CSS variables de
+        <code>src/index.css</code>: <code>text-[var(--text-primary)]</code>,
+        <code>bg-[var(--accent)]</code>, etc.</p>
+      <p><strong>Confirmações:</strong> sempre o componente <code>ConfirmDialog</code>, nunca
+        <code>confirm()</code> nativo. <strong>i18n:</strong> pt-BR (padrão) + en.</p>
+    </section>
+
+    <section id="estender">
+      <h2>Como estender</h2>
+      <p>Para um novo domínio <code>X</code>, siga a mesma trilha do Task:</p>
+      <ol>
+        <li>Model <code>server/src/models/x.ts</code> (campo <code>company</code> + <code>is_deleted</code>).</li>
+        <li>Service <code>services/x.service.ts</code> (lógica, escopada por <code>companyId</code>).</li>
+        <li>Route <code>routes/x.routes.ts</code> (Zod) e registre em <code>app.ts</code>.</li>
+        <li>Tipo <code>XDTO</code> em <code>packages/shared/src/index.ts</code>.</li>
+        <li>Client: <code>services/</code> + <code>hooks/</code> + <code>routes/x/</code> + <code>components/x/</code>.</li>
+        <li>Atualize esta doc e <code>reference.md</code>.</li>
+      </ol>
+    </section>
+
+    <section id="operacao">
+      <h2>Operação</h2>
+      <pre><code>cp .env.example .env   # ajuste JWT_SECRET e MONGODB_URI
+npm install
+npm run dev            # server :3000 + client :5173
+npm run build          # shared → server → client</code></pre>
+      <p>Sem seed: crie a 1ª conta via <code>POST /api/auth/register</code> (cria empresa + admin).</p>
+    </section>
+  </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,38 @@
+{
+  "nav": {
+    "dashboard": "Home",
+    "tasks": "Tasks",
+    "logout": "Log out"
+  },
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "create": "Create",
+    "confirmTitle": "Are you sure?",
+    "loading": "Loading..."
+  },
+  "auth": {
+    "login": "Sign in",
+    "email": "Email",
+    "password": "Password",
+    "loginTitle": "Sign in to your account"
+  },
+  "tasks": {
+    "title": "Tasks",
+    "new": "New Task",
+    "empty": "No tasks yet.",
+    "fieldTitle": "Title",
+    "description": "Description",
+    "status": "Status",
+    "priority": "Priority",
+    "confirmDelete": "This task will be deleted.",
+    "statusTodo": "To do",
+    "statusDoing": "In progress",
+    "statusDone": "Done",
+    "priorityLow": "Low",
+    "priorityMedium": "Medium",
+    "priorityHigh": "High"
+  }
+}
