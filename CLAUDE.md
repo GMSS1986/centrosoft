@@ -6,7 +6,11 @@ Scaffold full-stack seguindo o padrão do MAAX Bot v2. Monorepo npm workspaces:
 ## 📖 Documentação (gaste poucos tokens)
 
 - **`docs/reference.md`** — FATOS densos: endpoints, models, env vars, quirks. **Consulte primeiro.**
+  (inclui o *Mapa de documentos* com o papel de cada arquivo de `docs/`.)
 - **`docs/index.html`** — narrativa para humanos (arquitetura, fluxos). Abra no navegador.
+- **`docs/padroes-ui.md`** — decisões de UI/UX acordadas (P1–P3).
+- **`docs/plano-implementacao.md`** — roadmap das 8 fases (estado planejado).
+- **`docs/scope-manager-visao.html`** — visão do produto. Abra no navegador.
 
 ## ⚠️ REGRA — Documentação sempre sincronizada
 
@@ -21,7 +25,7 @@ novo-projeto/
 │   ├── server/   # Fastify 5 — REST + Service Layer + MongoDB (porta 3000)
 │   └── client/   # React 19 — Vite + Tailwind 4 (porta 5173)
 ├── packages/shared/  # Tipos compartilhados (DTOs, enums)
-└── dev.sh            # Sobe server + client
+└── dev.mjs           # Sobe server + client (multiplataforma)
 ```
 
 Stack: Fastify 5, Mongoose 8, Zod, JWT · React 19, Vite 6, Tailwind 4, React Router 7,

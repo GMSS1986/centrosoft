@@ -6,6 +6,9 @@ export type Role = 'admin' | 'member';
 export type TaskStatus = 'todo' | 'doing' | 'done';
 export type TaskPriority = 'low' | 'medium' | 'high';
 
+// F1 — Catálogo (base de conhecimento)
+export type Complexity = 'low' | 'medium' | 'high';
+
 export interface AuthUser {
   userId: string;
   companyId: string;
@@ -39,4 +42,43 @@ export interface TaskDTO {
 export interface LoginResponse {
   token: string;
   user: UserDTO;
+}
+
+// F1 — Catálogo (base de conhecimento): Módulo → Subárea → Rotina
+
+export interface ModuleDTO {
+  _id: string;
+  company: string;
+  name: string;
+  code: string;
+  functionalArea: string;
+  prereqs: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SubareaDTO {
+  _id: string;
+  company: string;
+  module: string;
+  code: string;
+  name: string;
+  order: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RoutineDTO {
+  _id: string;
+  company: string;
+  subarea: string;
+  code: string;
+  name: string;
+  paramHours: number;
+  trainHours: number;
+  complexity: Complexity;
+  implNotes: string;
+  realHoursAccum: number;
+  createdAt: string;
+  updatedAt: string;
 }

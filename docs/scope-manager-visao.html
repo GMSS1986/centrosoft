@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CIGAM Scope Manager — Visão da Solução</title>
+<style>
+:root{
+  --ink:#1c1b18;--ink2:#54524c;--ink3:#8a8880;
+  --paper:#fbfaf6;--surface:#ffffff;--surface2:#f3f1ea;
+  --line:#e4e1d7;--line2:#cfccc0;
+  --purple:#534AB7;--purple-l:#7F77DD;--purple-bg:#EEEDFE;--purple-tx:#3C3489;
+  --teal:#0F6E56;--teal-m:#1D9E75;--teal-bg:#E1F5EE;--teal-tx:#085041;
+  --amber:#854F0B;--amber-m:#EF9F27;--amber-bg:#FAEEDA;--amber-tx:#633806;
+  --coral:#993C1D;--coral-m:#D85A30;--coral-bg:#FAECE7;--coral-tx:#712B13;
+  --green-tx:#3B6D11;--green-bg:#EAF3DE;
+  --blue:#185FA5;--blue-m:#378ADD;--blue-bg:#E6F1FB;--blue-tx:#0C447C;
+  --radius:12px;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--sans);background:var(--paper);color:var(--ink);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:980px;margin:0 auto;padding:0 24px}
+
+#progress{position:fixed;top:0;left:0;height:3px;background:var(--purple);width:0%;z-index:100;transition:width .1s}
+
+header.site{position:sticky;top:0;z-index:50;background:rgba(251,250,246,.93);backdrop-filter:saturate(180%) blur(8px);border-bottom:0.5px solid var(--line)}
+.site-inner{max-width:980px;margin:0 auto;padding:13px 24px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px}
+.brand .mark{width:26px;height:26px;border-radius:7px;background:var(--purple);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+nav.toc{display:flex;gap:2px;flex-wrap:wrap}
+nav.toc a{font-size:12.5px;color:var(--ink2);text-decoration:none;padding:5px 10px;border-radius:7px;transition:.15s}
+nav.toc a:hover,nav.toc a.cur{background:var(--surface2);color:var(--ink)}
+
+.hero{padding:80px 0 56px;border-bottom:0.5px solid var(--line)}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--purple);font-weight:600;margin-bottom:16px}
+.hero h1{font-size:50px;line-height:1.04;font-weight:700;letter-spacing:-.025em;margin-bottom:18px}
+.hero h1 span{color:var(--purple)}
+.hero .lead{font-size:20px;color:var(--ink2);max-width:680px;line-height:1.5;margin-bottom:32px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;max-width:760px}
+.stat{background:var(--surface);border:0.5px solid var(--line);border-radius:var(--radius);padding:16px 18px}
+.stat .sv{font-size:26px;font-weight:700;letter-spacing:-.02em}
+.stat .sl{font-size:12.5px;color:var(--ink2);margin-top:2px;line-height:1.4}
+.kbd-hint{margin-top:28px;font-size:12px;color:var(--ink3)}
+.kbd-hint kbd{border:0.5px solid var(--line2);border-radius:4px;padding:1px 6px;background:var(--surface);font-family:inherit;font-size:11px}
+
+section{padding:60px 0;border-bottom:0.5px solid var(--line)}
+.kicker{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);font-weight:600;margin-bottom:10px}
+h2{font-size:31px;font-weight:700;letter-spacing:-.018em;margin-bottom:10px}
+.sec-lead{font-size:17px;color:var(--ink2);max-width:680px;margin-bottom:32px}
+h3{font-size:17px;font-weight:600;margin-bottom:6px}
+.h3-lg{font-size:20px;font-weight:650;margin-bottom:16px}
+
+.cards{display:grid;gap:14px}
+.cards.c2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.cards.c3{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.cards.c4{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.card{background:var(--surface);border:0.5px solid var(--line);border-radius:var(--radius);padding:22px 24px}
+.card p{font-size:14.5px;color:var(--ink2)}
+.card .num{font-size:13px;font-weight:700;color:var(--purple);margin-bottom:8px}
+
+.callout{background:var(--purple-bg);border-radius:var(--radius);padding:22px 26px;font-size:16.5px;color:var(--purple-tx);line-height:1.55;display:flex;gap:14px;align-items:flex-start}
+.callout.teal{background:var(--teal-bg);color:var(--teal-tx)}
+.callout .ci{font-size:20px;flex-shrink:0;line-height:1.4}
+
+.diagram{background:var(--surface);border:0.5px solid var(--line);border-radius:var(--radius);padding:28px 24px;margin:24px 0}
+.diagram-title{font-size:14px;font-weight:600;color:var(--ink2);margin-bottom:18px}
+.diagram svg{display:block;width:100%;height:auto}
+.legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:16px;font-size:12.5px;color:var(--ink2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.lg{width:14px;height:10px;border-radius:3px;display:inline-block}
+
+.feats{list-style:none}
+.feats li{display:flex;gap:12px;padding:13px 0;border-bottom:0.5px solid var(--line);font-size:14.5px;color:var(--ink2)}
+.feats li:last-child{border-bottom:none}
+.feats strong{color:var(--ink);font-weight:600}
+.fic{width:24px;height:24px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0}
+.fi-p{background:var(--purple-bg);color:var(--purple-tx)}
+.fi-t{background:var(--teal-bg);color:var(--teal-tx)}
+.fi-c{background:var(--coral-bg);color:var(--coral-tx)}
+.fi-b{background:var(--blue-bg);color:var(--blue-tx)}
+
+.ent-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:12px}
+.ent{border:0.5px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--surface)}
+.ent .et{font-weight:600;font-size:14px;margin-bottom:8px}
+.ent ul{list-style:none;font-size:12.5px;color:var(--ink2);line-height:1.85}
+.ent.gp{border-left:3px solid var(--purple);border-radius:0 10px 10px 0}
+.ent.gt{border-left:3px solid var(--teal-m);border-radius:0 10px 10px 0}
+.ent.ga{border-left:3px solid var(--amber-m);border-radius:0 10px 10px 0}
+
+.agent-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.agent{background:var(--surface);border:0.5px solid var(--line);border-radius:var(--radius);padding:20px 22px;border-top:3px solid var(--purple-l)}
+.agent .aph{font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);margin-bottom:6px}
+.agent h3{margin-bottom:8px}
+.agent p{font-size:13.5px;color:var(--ink2)}
+.agent.a2{border-top-color:var(--teal-m)}
+.agent.a3{border-top-color:var(--amber-m)}
+.agent.a4{border-top-color:var(--coral-m)}
+
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:20px 0 18px}
+.tab{font-size:13px;padding:8px 16px;border:0.5px solid var(--line2);border-radius:20px;background:var(--surface);cursor:pointer;color:var(--ink2);font-family:inherit;transition:.15s}
+.tab:hover{background:var(--surface2)}
+.tab.on{background:var(--purple);border-color:var(--purple);color:#fff;font-weight:600}
+.pane{display:none}.pane.on{display:block}
+
+.scr{background:var(--surface);border:0.5px solid var(--line2);border-radius:var(--radius);overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.scr-top{background:var(--surface2);border-bottom:0.5px solid var(--line);padding:9px 13px;display:flex;align-items:center;gap:6px}
+.cdot{width:9px;height:9px;border-radius:50%}
+.dr{background:#F09595}.dy{background:#FAC775}.dg{background:#C0DD97}
+.scr-url{font-size:11px;color:var(--ink3);margin-left:8px}
+.scr-cap{font-size:13px;color:var(--ink3);margin-top:10px;font-style:italic}
+
+.tl{position:relative;padding-left:28px;margin-top:8px}
+.tl::before{content:'';position:absolute;left:8px;top:6px;bottom:6px;width:1.5px;background:var(--line2)}
+.tl-item{position:relative;margin-bottom:22px;transition:opacity .25s}
+.tl-item:last-child{margin-bottom:0}
+.tl-item.dim{opacity:.28}
+.tl-dot{position:absolute;left:-28px;top:4px;width:16px;height:16px;border-radius:50%;border:3px solid var(--paper)}
+.tl-p{background:var(--purple)}.tl-t{background:var(--teal-m)}.tl-a{background:var(--amber-m)}
+.tl-sprint{font-size:12px;font-weight:600;color:var(--ink3);text-transform:uppercase;letter-spacing:.05em;display:flex;align-items:center;gap:8px}
+.mvp-badge{font-size:10px;font-weight:700;background:var(--green-bg);color:var(--green-tx);padding:2px 8px;border-radius:10px;letter-spacing:.04em}
+.tl-title{font-size:15.5px;font-weight:600;margin:2px 0 3px}
+.tl-desc{font-size:14px;color:var(--ink2)}
+.mvp-toggle{font-size:13px;padding:8px 16px;border:0.5px solid var(--line2);border-radius:20px;background:var(--surface);cursor:pointer;font-family:inherit;color:var(--ink2);margin-bottom:20px}
+.mvp-toggle.on{background:var(--green-bg);border-color:var(--green-tx);color:var(--green-tx);font-weight:600}
+
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.kpi{background:var(--surface);border:0.5px solid var(--line);border-radius:var(--radius);padding:18px 20px}
+.kpi .kv{font-size:15px;font-weight:650;margin-bottom:4px}
+.kpi p{font-size:13.5px;color:var(--ink2)}
+.kpi .kt{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--purple);margin-bottom:6px}
+
+footer{padding:44px 0 64px;text-align:center;color:var(--ink3);font-size:13px}
+
+.reveal{opacity:0;transform:translateY(14px);transition:opacity .5s ease,transform .5s ease}
+.reveal.vis{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}}
+
+@media(max-width:700px){
+  .hero h1{font-size:36px}
+  .hero .lead{font-size:17px}
+  h2{font-size:25px}
+  nav.toc{display:none}
+}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+
+<header class="site">
+  <div class="site-inner">
+    <div class="brand"><span class="mark">CS</span> CIGAM Scope Manager</div>
+    <nav class="toc" id="toc">
+      <a href="#tese">Tese</a>
+      <a href="#ia">Camada de IA</a>
+      <a href="#dados">Dados</a>
+      <a href="#fluxos">Fluxos</a>
+      <a href="#telas">Telas</a>
+      <a href="#roadmap">Roadmap</a>
+      <a href="#kpis">KPIs</a>
+      <a href="#riscos">Riscos</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="hero">
+    <div class="eyebrow">Visão da solução · Centrosoft / MAAX · v2</div>
+    <h1>Do primeiro contato ao suporte:<br><span>um único fio de dados.</span></h1>
+    <p class="lead">O CIGAM Scope Manager une CRM comercial, gestão de projetos de implantação e geração de conhecimento num produto SaaS onde cada informação é capturada uma única vez — e trabalha até o pós-venda.</p>
+    <div class="stats">
+      <div class="stat"><div class="sv">2</div><div class="sl">fases integradas: comercial e implantação</div></div>
+      <div class="stat"><div class="sv">4</div><div class="sl">agentes de IA com papéis distintos</div></div>
+      <div class="stat"><div class="sv">16</div><div class="sl">entidades no modelo de dados</div></div>
+      <div class="stat"><div class="sv">8</div><div class="sl">sprints até o MVP vendável</div></div>
+    </div>
+    <div class="kbd-hint">Navegue com <kbd>←</kbd> <kbd>→</kbd> entre as seções · stack MaaxGov · desenvolvido com Claude Code</div>
+  </div>
+  <!-- TESE -->
+  <section id="tese" class="reveal">
+    <div class="kicker">A tese do produto</div>
+    <h2>Um produto que aprende a cada projeto</h2>
+    <p class="sec-lead">A maioria das ferramentas de escopo e projeto apenas registra. Esta foi desenhada para formar um ciclo: o que a implantação descobre na prática recalibra o que o comercial estima na próxima venda.</p>
+
+    <div class="diagram">
+      <div class="diagram-title">O fio de dados e o flywheel de calibração</div>
+      <svg viewBox="0 0 680 330" role="img" aria-label="Cadeia de dados do produto com retroalimentação das horas reais para a base de estimativas">
+        <defs>
+          <marker id="fw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </marker>
+        </defs>
+        <g>
+          <rect x="20" y="80" width="118" height="60" rx="10" fill="#EEEDFE" stroke="#7F77DD" stroke-width="0.5"/>
+          <text x="79" y="104" text-anchor="middle" font-family="sans-serif" font-size="13.5" font-weight="600" fill="#3C3489">Entrevista IA</text>
+          <text x="79" y="122" text-anchor="middle" font-family="sans-serif" font-size="11.5" fill="#534AB7">captura regras</text>
+        </g>
+        <line x1="138" y1="110" x2="158" y2="110" stroke="#7F77DD" stroke-width="1.5" marker-end="url(#fw)"/>
+        <g>
+          <rect x="158" y="80" width="118" height="60" rx="10" fill="#EEEDFE" stroke="#7F77DD" stroke-width="0.5"/>
+          <text x="217" y="104" text-anchor="middle" font-family="sans-serif" font-size="13.5" font-weight="600" fill="#3C3489">Escopo + preço</text>
+          <text x="217" y="122" text-anchor="middle" font-family="sans-serif" font-size="11.5" fill="#534AB7">horas estimadas</text>
+        </g>
+        <line x1="276" y1="110" x2="296" y2="110" stroke="#1D9E75" stroke-width="1.5" marker-end="url(#fw)"/>
+        <g>
+          <rect x="296" y="80" width="118" height="60" rx="10" fill="#E1F5EE" stroke="#1D9E75" stroke-width="0.5"/>
+          <text x="355" y="104" text-anchor="middle" font-family="sans-serif" font-size="13.5" font-weight="600" fill="#085041">Implantação</text>
+          <text x="355" y="122" text-anchor="middle" font-family="sans-serif" font-size="11.5" fill="#0F6E56">horas reais</text>
+        </g>
+        <line x1="414" y1="110" x2="434" y2="110" stroke="#1D9E75" stroke-width="1.5" marker-end="url(#fw)"/>
+        <g>
+          <rect x="434" y="80" width="118" height="60" rx="10" fill="#E1F5EE" stroke="#1D9E75" stroke-width="0.5"/>
+          <text x="493" y="104" text-anchor="middle" font-family="sans-serif" font-size="13.5" font-weight="600" fill="#085041">Aceite</text>
+          <text x="493" y="122" text-anchor="middle" font-family="sans-serif" font-size="11.5" fill="#0F6E56">homologado</text>
+        </g>
+        <line x1="552" y1="110" x2="572" y2="110" stroke="#D85A30" stroke-width="1.5" marker-end="url(#fw)"/>
+        <g>
+          <rect x="572" y="80" width="96" height="60" rx="10" fill="#FAECE7" stroke="#D85A30" stroke-width="0.5"/>
+          <text x="620" y="104" text-anchor="middle" font-family="sans-serif" font-size="13.5" font-weight="600" fill="#712B13">Manual +</text>
+          <text x="620" y="122" text-anchor="middle" font-family="sans-serif" font-size="13.5" font-weight="600" fill="#712B13">suporte IA</text>
+        </g>
+        <path d="M355 140 L355 210 Q355 230 335 230 L237 230 Q217 230 217 210 L217 140" fill="none" stroke="#BA7517" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#fw)"/>
+        <g>
+          <rect x="120" y="252" width="440" height="52" rx="10" fill="#FAEEDA" stroke="#EF9F27" stroke-width="1.2"/>
+          <text x="340" y="273" text-anchor="middle" font-family="sans-serif" font-size="13.5" font-weight="600" fill="#633806">Flywheel: horas reais recalibram as horas-base e os multiplicadores</text>
+          <text x="340" y="292" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#854F0B">A cada projeto entregue, a próxima proposta fica mais precisa</text>
+        </g>
+        <text x="286" y="200" text-anchor="middle" font-family="sans-serif" font-size="11.5" fill="#854F0B">real vs. estimado</text>
+      </svg>
+    </div>
+
+    <div class="cards c2" style="margin-top:8px">
+      <div class="card">
+        <h3>Por que isso importa estrategicamente</h3>
+        <p>Estimar implantação de ERP é a parte mais difícil e arriscada da venda. Um concorrente pode copiar telas — mas não copia uma base de horas calibrada por dezenas de projetos reais. O flywheel transforma cada entrega em vantagem competitiva acumulada.</p>
+      </div>
+      <div class="card">
+        <h3>O princípio do fio único</h3>
+        <p>Nenhuma informação é digitada duas vezes. A regra capturada na entrevista vira condição no escopo, observação na parametrização, parágrafo no manual e resposta do agente de suporte. Retrabalho zero entre fases é requisito de arquitetura, não promessa de marketing.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROBLEMA / SOLUÇÃO -->
+  <section id="visao" class="reveal">
+    <div class="kicker">Contexto</div>
+    <h2>O problema e a solução</h2>
+    <p class="sec-lead">Hoje o escopo nasce manual e despadronizado no comercial, e chega desestruturado ao time de projetos. Cada passagem de bastão perde informação.</p>
+    <div class="cards c3">
+      <div class="card"><h3>Comercial</h3><p>Propostas variam por executivo, estimativas imprecisas, precificação de projetos complexos é adivinhação educada.</p></div>
+      <div class="card"><h3>Projetos</h3><p>Escopo chega em Word ou e-mail. Sem rastreabilidade de parametrizações, sem controle de documentação, sem visão de progresso real.</p></div>
+      <div class="card"><h3>Pós-entrega</h3><p>O conhecimento do projeto evapora. Manual é custo que ninguém quer pagar; suporte recomeça do zero a cada chamado.</p></div>
+    </div>
+    <div style="margin-top:24px">
+      <div class="callout">
+        <span class="ci">◆</span>
+        <span>A solução: uma plataforma SaaS na estrutura MaaxGov onde o comercial monta escopo e preço numa entrevista assistida por IA, o time de projetos implanta sobre esse mesmo escopo com checklist e homologação, e o resultado vira manual e agente de suporte — sem redigitar nada.</span>
+      </div>
+    </div>
+
+    <h3 class="h3-lg" style="margin-top:36px">Perfis de usuário</h3>
+    <div class="cards c3">
+      <div class="card"><h3>Executivo comercial</h3><p>Conduz a entrevista com o cliente, revisa escopo e preço, envia para aprovação.</p></div>
+      <div class="card"><h3>Gerente de projetos</h3><p>Recebe o escopo aprovado, monta cronograma, gerencia pendências e acompanha até o aceite.</p></div>
+      <div class="card"><h3>Consultor técnico</h3><p>Executa parametrizações, cumpre checklists, anexa evidências e escreve o manual com IA.</p></div>
+      <div class="card"><h3>Cliente</h3><p>Participa da entrevista, aprova o escopo, resolve pendências, homologa e recebe manual + suporte.</p></div>
+      <div class="card"><h3>Administrador</h3><p>Mantém a base de conhecimento: módulos, rotinas, horas, multiplicadores e o banco de perguntas.</p></div>
+    </div>
+  </section>
+  <!-- CAMADA DE IA -->
+  <section id="ia" class="reveal">
+    <div class="kicker">Inteligência artificial</div>
+    <h2>IA é a camada, não a feature</h2>
+    <p class="sec-lead">Quatro agentes com papéis distintos, todos lendo a mesma espinha de dados. Cada um atua onde a IA agrega de verdade — e nenhum exige que o usuário "aprenda a usar IA".</p>
+    <div class="agent-grid">
+      <div class="agent">
+        <div class="aph">Fase 1 · Comercial</div>
+        <h3>Agente entrevistador</h3>
+        <p>Conduz o questionário MIC018 em conversa natural. Lê o perfil do cliente para sugerir rotinas proativamente, cruza respostas para detectar contradições, captura regras condicionais e pede anexos no momento certo.</p>
+      </div>
+      <div class="agent a2">
+        <div class="aph">Fase 1 · Comercial</div>
+        <h3>Agente precificador</h3>
+        <p>Converte respostas em escopo: soma horas-base por rotina e aplica multiplicadores (filiais, regimes, importação, bancos, lojas, volume). Explica cada número — o comercial vê de onde veio o preço, não uma caixa-preta.</p>
+      </div>
+      <div class="agent a3">
+        <div class="aph">Fase 2 · Implantação</div>
+        <h3>Copiloto de implantação</h3>
+        <p>Sugere o cronograma a partir do escopo, mostra as notas de implantação por rotina, alerta desvios de horas em tempo real e prioriza pendências que bloqueiam o caminho crítico.</p>
+      </div>
+      <div class="agent a4">
+        <div class="aph">Fase 2 → Pós-venda</div>
+        <h3>Redator e agente de suporte</h3>
+        <p>Redige o manual a partir dos prints e das regras capturadas, padroniza o tom, sugere dúvidas frequentes — e o conteúdo publicado vira a base de um MaaxBot que atende o cliente 24/7.</p>
+      </div>
+    </div>
+    <div style="margin-top:24px">
+      <div class="callout teal">
+        <span class="ci">◆</span>
+        <span>Insight de design: o usuário nunca conversa com "a IA do sistema" — ele conversa com um papel. O entrevistador não fala de preço; o precificador não aparece na frente do cliente. Papéis separados protegem a precificação e mantêm cada interação simples.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- DADOS -->
+  <section id="dados" class="reveal">
+    <div class="kicker">Modelo de dados</div>
+    <h2>16 entidades, 3 domínios</h2>
+    <p class="sec-lead">Roxo: base de conhecimento (o que a Centrosoft sabe). Verde: comercial (o que o cliente quer). Âmbar: implantação (o que foi entregue e comprovado).</p>
+    <div class="ent-grid">
+      <div class="ent gp"><div class="et">Modalidade de projeto</div><ul><li>Nome e descrição</li><li>Módulos vinculados</li><li>Perfil de cliente-alvo</li><li>Horas-base</li></ul></div>
+      <div class="ent gp"><div class="et">Módulo CIGAM</div><ul><li>Nome / código</li><li>Área funcional</li><li>Subáreas vinculadas</li><li>Pré-requisitos</li></ul></div>
+      <div class="ent gp"><div class="et">Subárea / Processo</div><ul><li>Módulo pai</li><li>Rotinas vinculadas</li><li>Perguntas vinculadas</li><li>Ordem de exibição</li></ul></div>
+      <div class="ent gp"><div class="et">Rotina</div><ul><li>Horas param. / treino</li><li>Complexidade P/M/G</li><li>Notas de implantação</li><li>Horas reais acumuladas ◆</li></ul></div>
+      <div class="ent gp"><div class="et">Pergunta</div><ul><li>Tipo: fechada / consultiva</li><li>Tags de aplicabilidade</li><li>Rotina sugerida</li><li>Peso / multiplicador</li></ul></div>
+      <div class="ent gp"><div class="et">Questionário</div><ul><li>Banco único versionado</li><li>Filtro por perfil</li><li>Lógica condicional</li><li>Mapa pergunta → rotina</li></ul></div>
+      <div class="ent gt"><div class="et">Oportunidade</div><ul><li>Cliente e perfil</li><li>Executivo responsável</li><li>Estágio do pipeline</li><li>Histórico</li></ul></div>
+      <div class="ent gt"><div class="et">Resposta</div><ul><li>Valor (sim/não/texto)</li><li>Anexos (PDF, planilha)</li><li>Regras capturadas</li><li>Sobrevive até a Fase 2</li></ul></div>
+      <div class="ent gt"><div class="et">Escopo de proposta</div><ul><li>Rotinas e horas</li><li>Multiplicadores aplicados</li><li>Valor calculado</li><li>Status / aprovação</li></ul></div>
+      <div class="ent ga"><div class="et">Projeto de implantação</div><ul><li>Escopo aprovado</li><li>Fases e cronograma</li><li>Gerente responsável</li><li>Datas início / fim</li></ul></div>
+      <div class="ent ga"><div class="et">Atividade</div><ul><li>Fase pai e responsável</li><li>Dentro / fora do escopo</li><li>Horas estimadas / reais ◆</li><li>Status</li></ul></div>
+      <div class="ent ga"><div class="et">Checklist de parametrização</div><ul><li>Rotina vinculada</li><li>Itens e documentos</li><li>Evidências anexadas</li><li>Status / conclusão</li></ul></div>
+      <div class="ent ga"><div class="et">Pendência / impedimento</div><ul><li>Responsável (cliente)</li><li>Prazo e bloqueio</li><li>Status</li><li>Vínculo com atividade</li></ul></div>
+      <div class="ent ga"><div class="et">Homologação</div><ul><li>Validador (cliente)</li><li>Aprovado / reprovado</li><li>Comentário e evidência</li><li>Data</li></ul></div>
+      <div class="ent ga"><div class="et">Manual operacional</div><ul><li>Seções por rotina</li><li>Prints e passo a passo</li><li>Saídas HTML / PDF</li><li>Versão publicada</li></ul></div>
+      <div class="ent ga"><div class="et">Base do agente de suporte</div><ul><li>Seções publicadas</li><li>Dúvidas frequentes</li><li>Vínculo com MaaxBot</li><li>Sincronização</li></ul></div>
+    </div>
+    <p style="font-size:13px;color:var(--ink3);margin-top:14px">◆ Campos que alimentam o flywheel de calibração.</p>
+  </section>
+  <!-- FLUXOS -->
+  <section id="fluxos" class="reveal">
+    <div class="kicker">Jornadas</div>
+    <h2>Os dois fluxos do produto</h2>
+    <p class="sec-lead">Da oportunidade ao escopo aprovado, e do escopo aprovado ao aceite com manual publicado.</p>
+
+    <div class="diagram">
+      <div class="diagram-title">Fluxo 1 — Comercial: da oportunidade ao escopo aprovado</div>
+      <svg viewBox="0 0 680 560" role="img" aria-label="Fluxo comercial vertical em seis etapas com decisão de aprovação">
+        <defs><marker id="f1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+        <g><rect x="190" y="16" width="300" height="52" rx="9" fill="#EEEDFE" stroke="#7F77DD" stroke-width="0.5"/>
+        <text x="340" y="36" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="600" fill="#3C3489">1. Cliente + oportunidade no CRM</text>
+        <text x="340" y="55" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#534AB7">Perfil define as trilhas do questionário</text></g>
+        <line x1="340" y1="68" x2="340" y2="88" stroke="#7F77DD" stroke-width="1.5" marker-end="url(#f1)"/>
+        <g><rect x="190" y="88" width="300" height="52" rx="9" fill="#EEEDFE" stroke="#7F77DD" stroke-width="0.5"/>
+        <text x="340" y="108" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="600" fill="#3C3489">2. Entrevista conversacional (modo entrevista)</text>
+        <text x="340" y="127" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#534AB7">Cliente presente · custos ocultos · agente sugere e valida</text></g>
+        <line x1="340" y1="140" x2="340" y2="160" stroke="#7F77DD" stroke-width="1.5" marker-end="url(#f1)"/>
+        <g><rect x="190" y="160" width="300" height="52" rx="9" fill="#EEEDFE" stroke="#7F77DD" stroke-width="0.5"/>
+        <text x="340" y="180" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="600" fill="#3C3489">3. Escopo calculado (modo escopo)</text>
+        <text x="340" y="199" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#534AB7">Horas-base + multiplicadores · cada número explicado</text></g>
+        <line x1="340" y1="212" x2="340" y2="232" stroke="#1D9E75" stroke-width="1.5" marker-end="url(#f1)"/>
+        <g><rect x="190" y="232" width="300" height="52" rx="9" fill="#E1F5EE" stroke="#1D9E75" stroke-width="0.5"/>
+        <text x="340" y="252" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="600" fill="#085041">4. Revisão do comercial</text>
+        <text x="340" y="271" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#0F6E56">Ajustes finais, condições comerciais</text></g>
+        <line x1="340" y1="284" x2="340" y2="304" stroke="#1D9E75" stroke-width="1.5" marker-end="url(#f1)"/>
+        <g><rect x="190" y="304" width="300" height="52" rx="9" fill="#E1F5EE" stroke="#1D9E75" stroke-width="0.5"/>
+        <text x="340" y="324" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="600" fill="#085041">5. Envio ao cliente</text>
+        <text x="340" y="343" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#0F6E56">PDF anexo à proposta ou link de aprovação</text></g>
+        <line x1="340" y1="356" x2="340" y2="378" stroke="#1D9E75" stroke-width="1.5" marker-end="url(#f1)"/>
+        <polygon points="340,378 426,416 340,454 254,416" fill="#E1F5EE" stroke="#1D9E75" stroke-width="0.5"/>
+        <text x="340" y="411" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="600" fill="#085041">Cliente</text>
+        <text x="340" y="427" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="600" fill="#085041">aprova?</text>
+        <line x1="426" y1="416" x2="530" y2="416" stroke="#D85A30" stroke-width="1.5" marker-end="url(#f1)"/>
+        <text x="478" y="408" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#993C1D">Não</text>
+        <g><rect x="532" y="390" width="116" height="52" rx="9" fill="#FAECE7" stroke="#D85A30" stroke-width="0.5"/>
+        <text x="590" y="410" text-anchor="middle" font-family="sans-serif" font-size="12.5" font-weight="600" fill="#712B13">Renegocia</text>
+        <text x="590" y="428" text-anchor="middle" font-family="sans-serif" font-size="11.5" fill="#993C1D">volta ao passo 3</text></g>
+        <path d="M590 390 Q590 258 494 258" fill="none" stroke="#D85A30" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#f1)"/>
+        <line x1="340" y1="454" x2="340" y2="478" stroke="#1D9E75" stroke-width="1.5" marker-end="url(#f1)"/>
+        <text x="356" y="470" font-family="sans-serif" font-size="12" fill="#0F6E56">Sim</text>
+        <g><rect x="170" y="478" width="340" height="52" rx="9" fill="#FAEEDA" stroke="#EF9F27" stroke-width="1.2"/>
+        <text x="340" y="498" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="600" fill="#633806">6. Escopo aprovado gera o projeto</text>
+        <text x="340" y="517" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#854F0B">Respostas, anexos e regras viajam para a Fase 2</text></g>
+      </svg>
+    </div>
+
+    <div class="diagram">
+      <div class="diagram-title">Fluxo 2 — Implantação: do projeto ao aceite com manual publicado</div>
+      <svg viewBox="0 0 680 600" role="img" aria-label="Fluxo de implantação com trilhas do gerente, consultor e cliente">
+        <defs><marker id="f2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+        <text x="150" y="24" text-anchor="middle" font-family="sans-serif" font-size="13.5" font-weight="600" fill="#085041">Time Centrosoft</text>
+        <text x="530" y="24" text-anchor="middle" font-family="sans-serif" font-size="13.5" font-weight="600" fill="#0C447C">Cliente (portal)</text>
+        <line x1="340" y1="38" x2="340" y2="556" stroke="#cfccc0" stroke-width="0.5" stroke-dasharray="3 3"/>
+        <g><rect x="20" y="44" width="280" height="52" rx="9" fill="#E1F5EE" stroke="#1D9E75" stroke-width="0.5"/>
+        <text x="160" y="64" text-anchor="middle" font-family="sans-serif" font-size="13.5" font-weight="600" fill="#085041">1. Mapeamento + cronograma</text>
+        <text x="160" y="82" text-anchor="middle" font-family="sans-serif" font-size="11.5" fill="#0F6E56">Copiloto sugere fases a partir do escopo</text></g>
+        <line x1="160" y1="96" x2="160" y2="118" stroke="#1D9E75" stroke-width="1.5" marker-end="url(#f2)"/>
+        <g><rect x="20" y="118" width="280" height="52" rx="9" fill="#FAEEDA" stroke="#EF9F27" stroke-width="0.5"/>
+        <text x="160" y="138" text-anchor="middle" font-family="sans-serif" font-size="13.5" font-weight="600" fill="#633806">2. Parametrização + checklist</text>
+        <text x="160" y="156" text-anchor="middle" font-family="sans-serif" font-size="11.5" fill="#854F0B">Evidências anexadas · horas reais apontadas</text></g>
+        <line x1="160" y1="170" x2="160" y2="192" stroke="#BA7517" stroke-width="1.5" marker-end="url(#f2)"/>
+        <path d="M300 144 L420 144 L420 192" fill="none" stroke="#378ADD" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#f2)"/>
+        <text x="362" y="136" text-anchor="middle" font-family="sans-serif" font-size="11.5" fill="#185FA5">pendências</text>
+        <g><rect x="400" y="192" width="260" height="52" rx="9" fill="#E6F1FB" stroke="#378ADD" stroke-width="0.5"/>
+        <text x="530" y="212" text-anchor="middle" font-family="sans-serif" font-size="13.5" font-weight="600" fill="#0C447C">Cliente resolve pendências</text>
+        <text x="530" y="230" text-anchor="middle" font-family="sans-serif" font-size="11.5" fill="#185FA5">Prazos e bloqueios visíveis no portal</text></g>
+        <g><rect x="20" y="192" width="280" height="52" rx="9" fill="#FAEEDA" stroke="#EF9F27" stroke-width="0.5"/>
+        <text x="160" y="212" text-anchor="middle" font-family="sans-serif" font-size="13.5" font-weight="600" fill="#633806">3. Fora do escopo controlado</text>
+        <text x="160" y="230" text-anchor="middle" font-family="sans-serif" font-size="11.5" fill="#854F0B">Lançado, precificado e aprovado à parte</text></g>
+        <line x1="160" y1="244" x2="160" y2="266" stroke="#BA7517" stroke-width="1.5" marker-end="url(#f2)"/>
+        <g><rect x="20" y="266" width="280" height="52" rx="9" fill="#E1F5EE" stroke="#1D9E75" stroke-width="0.5"/>
+        <text x="160" y="286" text-anchor="middle" font-family="sans-serif" font-size="13.5" font-weight="600" fill="#085041">4. Solicita homologação</text>
+        <text x="160" y="304" text-anchor="middle" font-family="sans-serif" font-size="11.5" fill="#0F6E56">Por rotina parametrizada</text></g>
+        <line x1="300" y1="292" x2="398" y2="292" stroke="#378ADD" stroke-width="1.5" marker-end="url(#f2)"/>
+        <g><rect x="400" y="266" width="260" height="52" rx="9" fill="#E6F1FB" stroke="#378ADD" stroke-width="0.5"/>
+        <text x="530" y="286" text-anchor="middle" font-family="sans-serif" font-size="13.5" font-weight="600" fill="#0C447C">Cliente homologa</text>
+        <text x="530" y="304" text-anchor="middle" font-family="sans-serif" font-size="11.5" fill="#185FA5">Aprova / reprova com comentário</text></g>
+        <path d="M400 292 L340 292" fill="none" stroke="#D85A30" stroke-width="1" stroke-dasharray="4 3"/>
+        <line x1="160" y1="318" x2="160" y2="340" stroke="#1D9E75" stroke-width="1.5" marker-end="url(#f2)"/>
+        <g><rect x="20" y="340" width="280" height="52" rx="9" fill="#FAEEDA" stroke="#EF9F27" stroke-width="0.5"/>
+        <text x="160" y="360" text-anchor="middle" font-family="sans-serif" font-size="13.5" font-weight="600" fill="#633806">5. Manual com IA</text>
+        <text x="160" y="378" text-anchor="middle" font-family="sans-serif" font-size="11.5" fill="#854F0B">Seções do escopo · prints · redação assistida</text></g>
+        <line x1="160" y1="392" x2="160" y2="414" stroke="#BA7517" stroke-width="1.5" marker-end="url(#f2)"/>
+        <g><rect x="20" y="414" width="280" height="52" rx="9" fill="#FAECE7" stroke="#D85A30" stroke-width="0.5"/>
+        <text x="160" y="434" text-anchor="middle" font-family="sans-serif" font-size="13.5" font-weight="600" fill="#712B13">6. Publica HTML + PDF + agente</text>
+        <text x="160" y="452" text-anchor="middle" font-family="sans-serif" font-size="11.5" fill="#993C1D">MaaxBot treinado com o manual</text></g>
+        <line x1="160" y1="466" x2="160" y2="490" stroke="#D85A30" stroke-width="1.5" marker-end="url(#f2)"/>
+        <line x1="300" y1="440" x2="398" y2="510" stroke="#378ADD" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#f2)"/>
+        <g><rect x="400" y="510" width="260" height="52" rx="9" fill="#E6F1FB" stroke="#378ADD" stroke-width="0.5"/>
+        <text x="530" y="530" text-anchor="middle" font-family="sans-serif" font-size="13.5" font-weight="600" fill="#0C447C">Cliente recebe manual + suporte</text>
+        <text x="530" y="548" text-anchor="middle" font-family="sans-serif" font-size="11.5" fill="#185FA5">Dúvidas respondidas pelo MaaxBot</text></g>
+        <g><rect x="20" y="490" width="280" height="56" rx="9" fill="#FAEEDA" stroke="#EF9F27" stroke-width="1.2"/>
+        <text x="160" y="511" text-anchor="middle" font-family="sans-serif" font-size="13.5" font-weight="600" fill="#633806">7. Termo de aceite</text>
+        <text x="160" y="530" text-anchor="middle" font-family="sans-serif" font-size="11.5" fill="#854F0B">Sustentado pelas homologações registradas</text></g>
+      </svg>
+      <div class="legend">
+        <span><span class="lg" style="background:#E1F5EE;border:0.5px solid #1D9E75"></span>Gerente de projeto</span>
+        <span><span class="lg" style="background:#FAEEDA;border:0.5px solid #EF9F27"></span>Consultor técnico</span>
+        <span><span class="lg" style="background:#E6F1FB;border:0.5px solid #378ADD"></span>Cliente no portal</span>
+        <span><span class="lg" style="background:#FAECE7;border:0.5px solid #D85A30"></span>Saídas / pós-venda</span>
+      </div>
+    </div>
+  </section>
+  <!-- TELAS -->
+  <section id="telas" class="reveal">
+    <div class="kicker">Conceito de interface</div>
+    <h2>UX: simples, claro e direto</h2>
+    <p class="sec-lead">Cada tela responde a uma única pergunta do usuário. O status aparece antes do texto. E o ciclo inteiro — da oportunidade ao aceite — vive num só quadro.</p>
+
+    <div class="cards c4" style="margin-bottom:8px">
+      <div class="card"><div class="num">01</div><h3>Uma tela, uma pergunta</h3><p>"O que faço agora?", "Como está o portfólio?", "O que falta entregar?" — cada tela responde uma, e só uma.</p></div>
+      <div class="card"><div class="num">02</div><h3>Status antes do texto</h3><p>Cor, progresso e contagem se leem em 2 segundos. Ler é o último recurso, não o primeiro.</p></div>
+      <div class="card"><div class="num">03</div><h3>Kanban como espinha</h3><p>Todo cliente é um card que atravessa o ciclo. Clicar no card abre o contexto da fase — nunca um menu.</p></div>
+      <div class="card"><div class="num">04</div><h3>Ação a um clique</h3><p>Apontar hora, anexar evidência, marcar item: sem trocar de tela, sem formulário intermediário.</p></div>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab on" onclick="showPane(0,this)">Kanban do ciclo</button>
+      <button class="tab" onclick="showPane(1,this)">Checklist de escopo</button>
+      <button class="tab" onclick="showPane(2,this)">Execução · consultor</button>
+      <button class="tab" onclick="showPane(3,this)">Controle · gerente</button>
+      <button class="tab" onclick="showPane(4,this)">Entrevista IA</button>
+    </div>
+
+    <style>
+    .kb{display:grid;grid-template-columns:repeat(6,minmax(150px,1fr));gap:10px;padding:16px;overflow-x:auto}
+    .kcol{background:var(--surface2);border-radius:10px;padding:10px;min-width:150px}
+    .kch{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2);display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding:0 2px}
+    .kct{font-size:10px;background:var(--surface);border-radius:9px;padding:1px 7px;color:var(--ink3)}
+    .kcard{background:var(--surface);border:0.5px solid var(--line);border-radius:8px;padding:9px 10px;margin-bottom:8px;font-size:12px}
+    .kcard .kn{font-weight:600;font-size:12.5px;margin-bottom:4px}
+    .ktag{font-size:10px;padding:1px 7px;border-radius:9px;font-weight:600;display:inline-block}
+    .kt-p{background:var(--purple-bg);color:var(--purple-tx)}.kt-t{background:var(--teal-bg);color:var(--teal-tx)}.kt-a{background:var(--amber-bg);color:var(--amber-tx)}.kt-c{background:var(--coral-bg);color:var(--coral-tx)}.kt-g{background:var(--green-bg);color:var(--green-tx)}
+    .kbar{height:4px;background:var(--surface2);border-radius:2px;margin-top:7px;overflow:hidden}
+    .kbar>div{height:100%;border-radius:2px}
+    .kal{font-size:10.5px;color:var(--coral);margin-top:5px;font-weight:600}
+    .kmeta{font-size:10.5px;color:var(--ink3);margin-top:4px}
+    .phead{font-size:10px;text-align:center;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:5px 0;border-radius:7px;margin-bottom:10px}
+    .ph-com{background:var(--purple-bg);color:var(--purple-tx)}
+    .ph-imp{background:var(--teal-bg);color:var(--teal-tx)}
+    .ph-fim{background:var(--green-bg);color:var(--green-tx)}
+
+    .clw{padding:16px 18px}
+    .clt{width:100%;border-collapse:collapse;font-size:13px}
+    .clt th{text-align:center;padding:8px 6px;border-bottom:0.5px solid var(--line2);font-weight:600;color:var(--ink2);font-size:10.5px;text-transform:uppercase;letter-spacing:.04em}
+    .clt th:first-child{text-align:left}
+    .clt td{padding:9px 6px;border-bottom:0.5px solid var(--line);text-align:center}
+    .clt td:first-child{text-align:left}
+    .clt tr:last-child td{border-bottom:none}
+    .clg td{background:var(--surface2);font-size:11.5px;font-weight:600;color:var(--ink2);padding:6px 8px;text-align:left}
+    .stD{display:inline-flex;width:20px;height:20px;border-radius:6px;background:var(--teal-m);color:#fff;align-items:center;justify-content:center;font-size:12px}
+    .stP{display:inline-flex;width:20px;height:20px;border-radius:6px;background:var(--amber-bg);border:1.5px solid var(--amber-m);color:var(--amber-tx);align-items:center;justify-content:center;font-size:11px}
+    .stN{display:inline-flex;width:20px;height:20px;border-radius:6px;border:1.5px solid var(--line2);align-items:center;justify-content:center}
+    .stB{display:inline-flex;width:20px;height:20px;border-radius:6px;background:var(--coral-bg);border:1.5px solid var(--coral-m);color:var(--coral-tx);align-items:center;justify-content:center;font-size:11px}
+    .clp{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--ink3)}
+    .clpb{flex:1;max-width:90px;height:5px;background:var(--surface2);border-radius:3px;overflow:hidden}
+    .clpb>div{height:100%;background:var(--teal-m)}
+
+    .exg{display:grid;grid-template-columns:240px 1fr}
+    .exq{background:var(--surface2);border-right:0.5px solid var(--line);padding:14px 12px}
+    .exqh{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--ink3);margin-bottom:10px}
+    .ext{background:var(--surface);border:0.5px solid var(--line);border-radius:8px;padding:9px 11px;margin-bottom:8px;font-size:12.5px;cursor:pointer}
+    .ext.on{box-shadow:0 0 0 2px var(--purple-l)}
+    .ext .tt{font-weight:600;margin-bottom:3px}
+    .ext .tm{font-size:10.5px;color:var(--ink3)}
+    .exd{padding:16px 18px}
+    .extimer{display:flex;align-items:center;gap:14px;background:var(--surface2);border-radius:10px;padding:13px 16px;margin:14px 0}
+    .exbtn{width:38px;height:38px;border-radius:50%;background:var(--purple);color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+    .exhr{flex:1}
+    .exhr .hl{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink2);margin-bottom:5px}
+    .exhr .hb{height:7px;background:var(--surface);border-radius:4px;overflow:hidden}
+    .exhr .hb>div{height:100%;background:var(--teal-m);border-radius:4px}
+    .exck{list-style:none;font-size:13.5px}
+    .exck li{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:0.5px solid var(--line)}
+    .exck li:last-child{border-bottom:none}
+    .exact{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+    .exa{font-size:12px;padding:7px 14px;border:0.5px solid var(--line2);border-radius:8px;background:var(--surface)}
+    .exa.pri{background:var(--teal-m);color:#fff;border-color:var(--teal-m);font-weight:600}
+
+    .ctw{padding:16px 18px}
+    .ctchips{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:16px}
+    .ctc{background:var(--surface2);border-radius:8px;padding:11px 13px}
+    .ctc .l{font-size:10.5px;color:var(--ink3);margin-bottom:3px}
+    .ctc .v{font-weight:700;font-size:17px}
+    .ctc.warn{background:var(--coral-bg)}.ctc.warn .l{color:var(--coral)}.ctc.warn .v{color:var(--coral-tx)}
+    .ctt{width:100%;border-collapse:collapse;font-size:13px}
+    .ctt th{text-align:left;padding:8px 9px;border-bottom:0.5px solid var(--line2);font-weight:600;color:var(--ink2);font-size:10.5px;text-transform:uppercase;letter-spacing:.04em}
+    .ctt td{padding:10px 9px;border-bottom:0.5px solid var(--line)}
+    .ctt tr:last-child td{border-bottom:none}
+    .rag{width:10px;height:10px;border-radius:50%;display:inline-block}
+    .rg{background:#639922}.ra{background:var(--amber-m)}.rr{background:#E24B4A}
+    .ctpb{width:90px;height:6px;background:var(--surface2);border-radius:3px;overflow:hidden;display:inline-block;vertical-align:middle}
+    .ctpb>div{height:100%;background:var(--teal-m)}
+    .dlt{font-size:11px;font-weight:600}
+    .dpos{color:var(--green-tx)}.dneg{color:#A32D2D}
+
+    @media(max-width:760px){.exg{grid-template-columns:1fr}.exq{display:none}.ctchips{grid-template-columns:repeat(2,1fr)}}
+
+    .cgrid{display:grid;grid-template-columns:1fr 250px;min-height:360px}
+    .cchat{border-right:0.5px solid var(--line);display:flex;flex-direction:column}
+    .cctx{padding:9px 14px;border-bottom:0.5px solid var(--line);font-size:11px;color:var(--ink3);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .cpill{font-size:10.5px;padding:2px 8px;border-radius:11px;background:var(--surface2);color:var(--ink2)}
+    .cmsgs{flex:1;padding:14px;display:flex;flex-direction:column;gap:12px}
+    .cm{display:flex;gap:9px;max-width:92%}
+    .cm.u{align-self:flex-end;flex-direction:row-reverse}
+    .cav{width:26px;height:26px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px}
+    .cav.ai{background:var(--purple-bg);color:var(--purple-tx)}
+    .cav.us{background:var(--surface2);color:var(--ink2);font-size:11px;font-weight:600}
+    .cb{font-size:13.5px;line-height:1.5;padding:9px 13px;border-radius:13px}
+    .cb.ai{background:var(--surface2);border-top-left-radius:4px}
+    .cb.us{background:var(--purple);color:#fff;border-top-right-radius:4px}
+    .ccp{font-size:11px;color:var(--ink3);margin-top:5px}
+    .cch{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+    .cc{font-size:12px;padding:5px 12px;border:0.5px solid var(--line2);border-radius:16px;background:var(--surface)}
+    .cc.dash{border-style:dashed;color:var(--ink2)}
+    .cside{background:var(--surface2);display:flex;flex-direction:column}
+    .csh{padding:12px 14px;border-bottom:0.5px solid var(--line);font-size:12px;font-weight:600;color:var(--ink2)}
+    .csb{flex:1;padding:12px 14px}
+    .csg{font-size:11px;font-weight:600;color:var(--ink3);text-transform:uppercase;letter-spacing:.05em;margin:12px 0 6px}
+    .csg:first-child{margin-top:0}
+    .csi{background:var(--surface);border:0.5px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:12.5px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .cd{width:7px;height:7px;border-radius:50%;background:var(--green-tx);flex-shrink:0}
+    .cd.nw{background:var(--purple)}
+    .csi .lf{display:flex;align-items:center;gap:7px}
+    .csf{border-top:0.5px solid var(--line);padding:12px 14px}
+    .cfr{display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px;color:var(--ink2)}
+    .cfr b{font-weight:600;color:var(--ink)}
+    .cfr.tt b{color:var(--purple);font-size:15px}
+    .cnote{font-size:11px;color:var(--ink3);padding:8px 14px;background:var(--surface2);border-top:0.5px solid var(--line)}
+    .mtoggle{margin-left:auto;display:flex;gap:4px;background:var(--surface);border:0.5px solid var(--line);border-radius:20px;padding:2px}
+    .mtoggle button{font-size:11px;padding:4px 11px;border:none;background:transparent;border-radius:16px;cursor:pointer;color:var(--ink2);font-family:inherit}
+    .mtoggle button.on{background:var(--purple);color:#fff;font-weight:600}
+    @media(max-width:680px){.cgrid{grid-template-columns:1fr}.cside{display:none}}
+    </style>
+
+    <div class="pane on" id="pane0">
+      <div class="scr">
+        <div class="scr-top"><span class="cdot dr"></span><span class="cdot dy"></span><span class="cdot dg"></span><span class="scr-url">maax.centrosoft.com.br / quadro</span>
+          <span style="margin-left:auto;font-size:11px;color:var(--ink3)">7 clientes no ciclo · arraste para mover</span>
+        </div>
+        <div class="kb">
+          <div class="kcol">
+            <div class="phead ph-com">Comercial</div>
+            <div class="kch">Oportunidade <span class="kct">2</span></div>
+            <div class="kcard"><div class="kn">Metalúrgica Andrade</div><span class="ktag kt-p">Indústria</span><div class="kmeta">Contato: 09/jun</div></div>
+            <div class="kcard"><div class="kn">Drogaria Vida</div><span class="ktag kt-p">Varejo</span><div class="kmeta">Contato: 11/jun</div></div>
+          </div>
+          <div class="kcol">
+            <div class="phead ph-com">Comercial</div>
+            <div class="kch">Entrevista &amp; escopo <span class="kct">1</span></div>
+            <div class="kcard"><div class="kn">Transportes Lopes</div><span class="ktag kt-p">Serviços</span><div class="kbar"><div style="width:45%;background:var(--purple-l)"></div></div><div class="kmeta">Questionário 45% · entrevista 13/jun</div></div>
+          </div>
+          <div class="kcol">
+            <div class="phead ph-com">Comercial</div>
+            <div class="kch">Proposta enviada <span class="kct">1</span></div>
+            <div class="kcard"><div class="kn">Agro Cerrado</div><span class="ktag kt-p">R$ 62.400</span><div class="kmeta">Aguardando aprovação · 4 dias</div><div class="kal">⏱ Follow-up sugerido</div></div>
+          </div>
+          <div class="kcol">
+            <div class="phead ph-imp">Implantação</div>
+            <div class="kch">Em execução <span class="kct">2</span></div>
+            <div class="kcard"><div class="kn">Frigorífico Bela Vista</div><span class="ktag kt-t">Fase 2/4</span><div class="kbar"><div style="width:58%;background:var(--teal-m)"></div></div><div class="kmeta">58% · 96h/164h</div><div class="kal">⚠ 1 pendência atrasada</div></div>
+            <div class="kcard"><div class="kn">Construtora Mota</div><span class="ktag kt-t">Fase 1/4</span><div class="kbar"><div style="width:22%;background:var(--teal-m)"></div></div><div class="kmeta">22% · mapeamento</div></div>
+          </div>
+          <div class="kcol">
+            <div class="phead ph-imp">Implantação</div>
+            <div class="kch">Homologação <span class="kct">1</span></div>
+            <div class="kcard"><div class="kn">Lab Vitalis</div><span class="ktag kt-a">5 itens</span><div class="kbar"><div style="width:80%;background:var(--amber-m)"></div></div><div class="kmeta">2 aprovados · 1 reprovado</div></div>
+          </div>
+          <div class="kcol">
+            <div class="phead ph-fim">Encerramento</div>
+            <div class="kch">Aceite &amp; manual <span class="kct">1</span></div>
+            <div class="kcard"><div class="kn">Distribuidora Sol</div><span class="ktag kt-g">Aceite ✓</span><div class="kbar"><div style="width:70%;background:#639922"></div></div><div class="kmeta">Manual 70% · agente em treino</div></div>
+          </div>
+        </div>
+      </div>
+      <p class="scr-cap">O quadro-mestre: todo cliente é um card que atravessa as seis colunas do ciclo. Cor de cabeçalho indica a macro-fase; o card carrega só o essencial — progresso, horas e o alerta que pede ação. Clicar abre o contexto da fase.</p>
+    </div>
+
+    <div class="pane" id="pane1">
+      <div class="scr">
+        <div class="scr-top"><span class="cdot dr"></span><span class="cdot dy"></span><span class="cdot dg"></span><span class="scr-url">maax.centrosoft.com.br / projetos / 112 / checklist-escopo</span>
+          <span style="margin-left:auto;font-size:11px;color:var(--ink3)">Frigorífico Bela Vista · 12 rotinas contratadas</span>
+        </div>
+        <div class="clw">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px">
+            <div style="font-size:17px;font-weight:600">Checklist do escopo contratado</div>
+            <div class="clp"><span>Entrega geral</span><div class="clpb" style="max-width:120px"><div style="width:54%"></div></div><b style="color:var(--ink)">54%</b></div>
+          </div>
+          <table class="clt">
+            <thead><tr><th>Rotina do escopo</th><th>Parametrizado</th><th>Treinado</th><th>Homologado</th><th>Documentado</th></tr></thead>
+            <tbody>
+              <tr class="clg"><td colspan="5">Financeiro · 3 rotinas · 67%</td></tr>
+              <tr><td>Contas a pagar</td><td><span class="stD">✓</span></td><td><span class="stD">✓</span></td><td><span class="stB">✕</span></td><td><span class="stP">◐</span></td></tr>
+              <tr><td>Contas a receber</td><td><span class="stD">✓</span></td><td><span class="stD">✓</span></td><td><span class="stD">✓</span></td><td><span class="stD">✓</span></td></tr>
+              <tr><td>Pagamento CNAB (Itaú)</td><td><span class="stD">✓</span></td><td><span class="stP">◐</span></td><td><span class="stN"></span></td><td><span class="stN"></span></td></tr>
+              <tr class="clg"><td colspan="5">Compras · 3 rotinas · 42%</td></tr>
+              <tr><td>Pedido de compra</td><td><span class="stD">✓</span></td><td><span class="stD">✓</span></td><td><span class="stP">◐</span></td><td><span class="stN"></span></td></tr>
+              <tr><td>Alçada de aprovação</td><td><span class="stD">✓</span></td><td><span class="stN"></span></td><td><span class="stN"></span></td><td><span class="stN"></span></td></tr>
+              <tr><td>Cotação (condicional 50k)</td><td><span class="stP">◐</span></td><td><span class="stN"></span></td><td><span class="stN"></span></td><td><span class="stN"></span></td></tr>
+            </tbody>
+          </table>
+          <div style="display:flex;gap:16px;margin-top:14px;font-size:11.5px;color:var(--ink2);flex-wrap:wrap">
+            <span><span class="stD" style="width:16px;height:16px;font-size:10px">✓</span> Concluído</span>
+            <span><span class="stP" style="width:16px;height:16px;font-size:9px">◐</span> Em andamento</span>
+            <span><span class="stB" style="width:16px;height:16px;font-size:9px">✕</span> Reprovado / bloqueado</span>
+            <span><span class="stN" style="width:16px;height:16px"></span> Não iniciado</span>
+          </div>
+        </div>
+      </div>
+      <p class="scr-cap">O checklist de escopo é uma matriz: cada rotina contratada cruza os quatro estágios da entrega. Uma olhada responde "o que falta?" — e o ✕ vermelho (homologação reprovada) salta aos olhos antes de qualquer leitura. Clicar numa célula abre o detalhe: evidências, comentário, responsável.</p>
+    </div>
+
+    <div class="pane" id="pane2">
+      <div class="scr">
+        <div class="scr-top"><span class="cdot dr"></span><span class="cdot dy"></span><span class="cdot dg"></span><span class="scr-url">maax.centrosoft.com.br / minha-execucao</span>
+          <span style="margin-left:auto;font-size:11px;color:var(--ink3)">João P. · consultor · qui 11/jun</span>
+        </div>
+        <div class="exg">
+          <div class="exq">
+            <div class="exqh">Minha fila de hoje · 4</div>
+            <div class="ext on"><div class="tt">Treinamento CNAB</div><span class="ktag kt-t">Bela Vista</span><div class="tm">est. 4h · vence hoje</div></div>
+            <div class="ext"><div class="tt">Parametrizar cotação</div><span class="ktag kt-t">Bela Vista</span><div class="tm">est. 6h · regra 50k</div></div>
+            <div class="ext"><div class="tt">Corrigir alçada (reprovada)</div><span class="ktag kt-c">Bela Vista</span><div class="tm">retrabalho · prioridade</div></div>
+            <div class="ext"><div class="tt">Mapeamento estoque</div><span class="ktag kt-t">Construtora Mota</span><div class="tm">est. 3h</div></div>
+          </div>
+          <div class="exd">
+            <div style="font-size:11px;color:var(--ink3);text-transform:uppercase;letter-spacing:.05em">Frigorífico Bela Vista · Financeiro · Pagamento CNAB</div>
+            <div style="font-size:18px;font-weight:600;margin-top:2px">Treinamento de usuários — CNAB Itaú</div>
+            <div class="extimer">
+              <div class="exbtn">⏸</div>
+              <div class="exhr">
+                <div class="hl"><span>Apontamento em andamento · 2h40 hoje</span><span><b>6h20 real</b> / 8h estimado</span></div>
+                <div class="hb"><div style="width:79%"></div></div>
+              </div>
+            </div>
+            <div style="font-size:11px;font-weight:600;color:var(--ink3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px">Itens desta atividade</div>
+            <ul class="exck">
+              <li><span class="stD" style="width:18px;height:18px;font-size:11px">✓</span> Apresentar geração de remessa</li>
+              <li><span class="stD" style="width:18px;height:18px;font-size:11px">✓</span> Simular retorno bancário com o usuário</li>
+              <li><span class="stP" style="width:18px;height:18px;font-size:10px">◐</span> Treinar tratamento de rejeições</li>
+              <li><span class="stN" style="width:18px;height:18px"></span> Colher ata de treinamento assinada</li>
+            </ul>
+            <div class="exact">
+              <span class="exa">↑ Anexar evidência</span>
+              <span class="exa">⚐ Reportar impedimento</span>
+              <span class="exa">＋ Fora do escopo</span>
+              <span class="exa pri">✓ Concluir atividade</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="scr-cap">A tela do consultor responde "o que faço agora?". Fila priorizada à esquerda (o retrabalho de homologação reprovada sobe automaticamente), execução à direita: timer de apontamento sempre visível (real vs. estimado alimenta o flywheel), itens da atividade e as quatro ações que ele precisa — sem navegar para lugar nenhum.</p>
+    </div>
+
+    <div class="pane" id="pane3">
+      <div class="scr">
+        <div class="scr-top"><span class="cdot dr"></span><span class="cdot dy"></span><span class="cdot dg"></span><span class="scr-url">maax.centrosoft.com.br / controle</span>
+          <span style="margin-left:auto;font-size:11px;color:var(--ink3)">Visão do gerente · portfólio</span>
+        </div>
+        <div class="ctw">
+          <div class="ctchips">
+            <div class="ctc"><div class="l">Projetos ativos</div><div class="v">4</div></div>
+            <div class="ctc"><div class="l">Horas no mês</div><div class="v">312h</div></div>
+            <div class="ctc"><div class="l">Desvio médio real vs. vendido</div><div class="v">+6%</div></div>
+            <div class="ctc warn"><div class="l">Pendências críticas</div><div class="v">2</div></div>
+          </div>
+          <table class="ctt">
+            <thead><tr><th>Saúde</th><th>Projeto</th><th>Fase</th><th>Progresso</th><th>Horas real / vendido</th><th>Pendências</th></tr></thead>
+            <tbody>
+              <tr><td><span class="rag rg"></span></td><td><b style="font-weight:600">Distribuidora Sol</b></td><td>Encerramento</td><td><span class="ctpb"><div style="width:94%"></div></span> 94%</td><td>148h / 152h <span class="dlt dpos">−3%</span></td><td>0</td></tr>
+              <tr><td><span class="rag ra"></span></td><td><b style="font-weight:600">Frigorífico Bela Vista</b></td><td>Execução</td><td><span class="ctpb"><div style="width:58%"></div></span> 58%</td><td>96h / 164h <span class="dlt dneg">+9%</span></td><td><span class="ktag kt-c">1 atrasada</span></td></tr>
+              <tr><td><span class="rag ra"></span></td><td><b style="font-weight:600">Lab Vitalis</b></td><td>Homologação</td><td><span class="ctpb"><div style="width:80%"></div></span> 80%</td><td>121h / 118h <span class="dlt dneg">+12%</span></td><td><span class="ktag kt-c">1 reprovação</span></td></tr>
+              <tr><td><span class="rag rg"></span></td><td><b style="font-weight:600">Construtora Mota</b></td><td>Mapeamento</td><td><span class="ctpb"><div style="width:22%"></div></span> 22%</td><td>18h / 96h <span class="dlt dpos">no prazo</span></td><td>0</td></tr>
+            </tbody>
+          </table>
+          <div style="margin-top:14px;background:var(--surface2);border-radius:9px;padding:11px 14px;font-size:12.5px;color:var(--ink2)">
+            <b style="font-weight:600;color:var(--ink)">✦ Copiloto:</b> Bela Vista consome 9% acima do vendido em Financeiro — padrão também visto na Lab Vitalis. Sugiro revisar a hora-base de "Pagamento CNAB" (4 projetos consecutivos acima da estimativa).
+          </div>
+        </div>
+      </div>
+      <p class="scr-cap">A tela do gerente responde "onde devo agir?". Saúde RAG na primeira coluna ordena o olhar; desvio de horas com sinal (+/−) aponta margem em risco. E o copiloto fecha o flywheel na prática: detecta o padrão de estouro e sugere recalibrar a hora-base — com aprovação humana, nunca sozinho.</p>
+    </div>
+
+    <div class="pane" id="pane4">
+      <div class="scr">
+        <div class="scr-top"><span class="cdot dr"></span><span class="cdot dy"></span><span class="cdot dg"></span>
+          <span class="scr-url">maax.centrosoft.com.br / oportunidades / 4821 / entrevista</span>
+          <div class="mtoggle"><button class="on" id="bent" onclick="setMode(true)">Modo entrevista</button><button id="besc" onclick="setMode(false)">Modo escopo</button></div>
+        </div>
+        <div class="cgrid">
+          <div class="cchat">
+            <div class="cctx"><span>▣ Frigorífico Bela Vista</span><span class="cpill">Indústria</span><span class="cpill">Lucro Real</span><span class="cpill">2 filiais</span><span class="cpill">Importa</span></div>
+            <div class="cmsgs">
+              <div class="cm"><div class="cav ai">✦</div><div><div class="cb ai">Vamos falar de Compras. Hoje vocês emitem pedido ou ordem de compra para os fornecedores?</div></div></div>
+              <div class="cm u"><div class="cav us">GC</div><div><div class="cb us">Sim, uns 300 pedidos por mês. E precisa de aprovação do gestor acima de 10 mil.</div></div></div>
+              <div class="cm"><div class="cav ai">✦</div><div>
+                <div class="cb ai">Anotei o pedido de compra e a alçada por valor. Como vocês importam, sugiro também o controle de pedido em moeda estrangeira. Quer incluir?</div>
+                <div class="ccp">⊕ 2 rotinas adicionadas · 1 sugerida</div>
+                <div class="cch"><span class="cc">✓ Incluir moeda estrangeira</span><span class="cc">Agora não</span><span class="cc dash">↑ Anexar layout do pedido</span></div>
+              </div></div>
+            </div>
+          </div>
+          <div class="cside">
+            <div class="csh">☑ Escopo em construção</div>
+            <div class="csb">
+              <div class="csg">Compras</div>
+              <div class="csi"><span class="lf"><span class="cd"></span>Pedido de compra</span><span class="hcost" style="font-size:11px;color:var(--ink3)">12h</span></div>
+              <div class="csi"><span class="lf"><span class="cd"></span>Alçada de aprovação</span><span class="hcost" style="font-size:11px;color:var(--ink3)">8h</span></div>
+              <div class="csi"><span class="lf"><span class="cd nw"></span>Moeda estrangeira</span><span class="hcost" style="font-size:11px;color:var(--ink3)">6h</span></div>
+              <div class="csg">Financeiro</div>
+              <div class="csi"><span class="lf"><span class="cd"></span>Contas a pagar</span><span class="hcost" style="font-size:11px;color:var(--ink3)">16h</span></div>
+              <div class="csi"><span class="lf"><span class="cd"></span>Pagamento CNAB</span><span class="hcost" style="font-size:11px;color:var(--ink3)">10h</span></div>
+            </div>
+            <div class="csf">
+              <div class="cfr"><span>Rotinas no escopo</span><b>5</b></div>
+              <div class="cfr hrow"><span>Total de horas</span><b>52h</b></div>
+              <div class="cfr tt hrow"><span>Valor estimado</span><b>R$ 18.900</b></div>
+            </div>
+            <div class="cnote" id="modenote">⊘ Horas e valor ocultos do cliente neste modo</div>
+          </div>
+        </div>
+      </div>
+      <p class="scr-cap">A tela-assinatura do produto: o agente entrevistador conduz, sugere por contexto e monta o escopo em tempo real. O toggle de modo (funcional acima) oculta custos quando o cliente está presente.</p>
+    </div>
+  </section>
+
+  <!-- ROADMAP -->
+  <section id="roadmap" class="reveal">
+    <div class="kicker">Plano de entrega</div>
+    <h2>Roadmap em 16 sprints — MVP em 8</h2>
+    <p class="sec-lead">A primeira entrega vendável é a Fase 1 completa mais o núcleo da Fase 2 (projeto, cronograma e checklist). Portal, homologação e manual entram como evolução sobre uma base já em produção.</p>
+    <button class="mvp-toggle" id="mvpbtn" onclick="toggleMvp()">◇ Destacar apenas o MVP</button>
+    <div class="tl">
+      <div class="tl-item mvp"><div class="tl-dot tl-p"></div><div class="tl-sprint">Sprint 1–2 <span class="mvp-badge">MVP</span></div><div class="tl-title">Base de conhecimento + autenticação</div><div class="tl-desc">CRUD de modalidades, módulos, subáreas e rotinas com horas e multiplicadores. Perfis de usuário. Infraestrutura multi-tenant.</div></div>
+      <div class="tl-item mvp"><div class="tl-dot tl-p"></div><div class="tl-sprint">Sprint 3–4 <span class="mvp-badge">MVP</span></div><div class="tl-title">Banco de perguntas + agente entrevistador</div><div class="tl-desc">Banco único versionado com tags de aplicabilidade. Entrevista conversacional com modo entrevista/escopo, sugestão proativa e detecção de divergências.</div></div>
+      <div class="tl-item mvp"><div class="tl-dot tl-p"></div><div class="tl-sprint">Sprint 5–6 <span class="mvp-badge">MVP</span></div><div class="tl-title">Precificador + CRM + documentos</div><div class="tl-desc">Motor de horas e multiplicadores explicáveis, pipeline de oportunidades, geração de PDF e link de aprovação do cliente. Fecha a Fase 1.</div></div>
+      <div class="tl-item mvp"><div class="tl-dot tl-t"></div><div class="tl-sprint">Sprint 7–8 <span class="mvp-badge">MVP</span></div><div class="tl-title">Projeto + cronograma + checklist</div><div class="tl-desc">Projeto gerado do escopo aprovado, cronograma com copiloto, checklist por rotina com evidências e apontamento de horas reais. Primeira entrega vendável.</div></div>
+      <div class="tl-item"><div class="tl-dot tl-t"></div><div class="tl-sprint">Sprint 9–10</div><div class="tl-title">Mapeamento + fora do escopo</div><div class="tl-desc">Mapeamento de processos do cliente vinculado às rotinas, lançamento e aprovação de atividades fora do escopo com precificação à parte.</div></div>
+      <div class="tl-item"><div class="tl-dot tl-t"></div><div class="tl-sprint">Sprint 11–12</div><div class="tl-title">Portal do cliente + pendências + homologação</div><div class="tl-desc">Acesso externo, pendências com prazo e bloqueio, validação aprovar/reprovar com comentário. Fecha o ciclo de evidências até o aceite.</div></div>
+      <div class="tl-item"><div class="tl-dot tl-a"></div><div class="tl-sprint">Sprint 13–14</div><div class="tl-title">Manual operacional + agente de suporte</div><div class="tl-desc">Editor com seções do escopo, redação assistida, saídas HTML/PDF e publicação como base de conhecimento de um MaaxBot.</div></div>
+      <div class="tl-item"><div class="tl-dot tl-a"></div><div class="tl-sprint">Sprint 15–16</div><div class="tl-title">Flywheel + dashboards executivos</div><div class="tl-desc">Recalibração das horas-base com dados reais (real vs. estimado por rotina), dashboard de saúde dos projetos e indicadores comerciais.</div></div>
+    </div>
+  </section>
+
+  <!-- DECISÕES -->
+  <section id="decisoes" class="reveal">
+    <div class="kicker">Para o time de desenvolvimento</div>
+    <h2>Stack e decisões de arquitetura</h2>
+    <div class="cards c4" style="margin-bottom:36px">
+      <div class="card"><h3>Frontend</h3><p>React + TypeScript, SPA, design system MAAX, rotas por perfil.</p></div>
+      <div class="card"><h3>Backend</h3><p>Node.js REST (stack MaaxGov), JWT, regras de cálculo server-side.</p></div>
+      <div class="card"><h3>Dados</h3><p>PostgreSQL multi-tenant, migrations versionadas, modelo de 16 entidades.</p></div>
+      <div class="card"><h3>IA</h3><p>API Anthropic via Claude Code; agentes como serviços com papéis e contextos isolados.</p></div>
+    </div>
+    <h3 class="h3-lg">Sete decisões a fechar antes do Sprint 1</h3>
+    <ul class="feats">
+      <li><span class="fic fi-c">1</span><div><strong>Multi-tenant:</strong> schema por cliente ou tenant_id compartilhado? Impacta todo o modelo — decisão fundadora.</div></li>
+      <li><span class="fic fi-c">2</span><div><strong>Versionamento do banco de perguntas:</strong> respostas apontam para a versão vigente no preenchimento; definir estratégia de migração de oportunidades em andamento.</div></li>
+      <li><span class="fic fi-c">3</span><div><strong>Aprovação do cliente:</strong> link com token expirável ou usuário guest? Define o modelo de autenticação do portal.</div></li>
+      <li><span class="fic fi-c">4</span><div><strong>Motor de precificação:</strong> regras fixas ou tabela customizável? Cada multiplicador precisa ser explicável na interface.</div></li>
+      <li><span class="fic fi-c">5</span><div><strong>Flywheel:</strong> recalibração automática das horas-base ou sugerida para aprovação do admin? Recomendação: sugerida — número de preço nunca muda sem humano aprovar.</div></li>
+      <li><span class="fic fi-c">6</span><div><strong>Sincronização manual → MaaxBot:</strong> automática por versão publicada ou push manual controlado?</div></li>
+      <li><span class="fic fi-c">7</span><div><strong>Termo de aceite:</strong> confirmação por e-mail ou integração ClickSign/DocuSign?</div></li>
+    </ul>
+  </section>
+
+  <!-- KPIS -->
+  <section id="kpis" class="reveal">
+    <div class="kicker">Como medir sucesso</div>
+    <h2>KPIs do produto</h2>
+    <p class="sec-lead">Cinco indicadores, um por elo da cadeia. Se eles melhoram, o produto está funcionando.</p>
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kt">Comercial</div><div class="kv">Tempo de proposta</div><p>Da abertura da oportunidade ao escopo enviado. Meta: de dias para horas.</p></div>
+      <div class="kpi"><div class="kt">Flywheel</div><div class="kv">Desvio estimado vs. real</div><p>Diferença entre horas vendidas e horas apontadas, por rotina. Deve cair a cada projeto.</p></div>
+      <div class="kpi"><div class="kt">Implantação</div><div class="kv">Fora do escopo faturado</div><p>% de atividades extras capturadas e cobradas — hoje, receita que evapora sem registro.</p></div>
+      <div class="kpi"><div class="kt">Entrega</div><div class="kv">Tempo até o aceite</div><p>Do go-live ao termo assinado. Homologações registradas devem encurtar esse ciclo.</p></div>
+      <div class="kpi"><div class="kt">Pós-venda</div><div class="kv">Resolução do agente</div><p>% de dúvidas do cliente resolvidas pelo MaaxBot sem abrir chamado humano.</p></div>
+    </div>
+  </section>
+
+  <!-- RISCOS -->
+  <section id="riscos" class="reveal">
+    <div class="kicker">Honestidade de projeto</div>
+    <h2>Riscos e mitigações</h2>
+    <ul class="feats">
+      <li><span class="fic fi-b">A</span><div><strong>Qualidade da base de horas inicial.</strong> O flywheel só calibra o que existe — se as horas-base de partida forem ruins, as primeiras propostas saem erradas. Mitigação: seed com histórico real de projetos anteriores antes do go-live, não com estimativas teóricas.</div></li>
+      <li><span class="fic fi-b">B</span><div><strong>Adoção pelo comercial.</strong> Se a entrevista conversacional for mais lenta que preencher o Word de sempre, o time abandona. Mitigação: o modo entrevista precisa vencer em velocidade na primeira semana — captura por voz e chips de resposta rápida são requisito, não luxo.</div></li>
+      <li><span class="fic fi-b">C</span><div><strong>Custo de IA por entrevista.</strong> Conversas longas com contexto acumulado têm custo por token. Mitigação: medir custo por oportunidade desde o MVP e definir teto; respostas fechadas não precisam de LLM.</div></li>
+      <li><span class="fic fi-b">D</span><div><strong>Cliente no portal vira cobrança reversa.</strong> Dar visibilidade ao cliente expõe também os atrasos da Centrosoft. Mitigação: é um recurso, não um bug — mas o time precisa estar operando bem antes de abrir o portal. Por isso ele está no Sprint 11, não no MVP.</div></li>
+      <li><span class="fic fi-b">E</span><div><strong>Manual desatualizado alimentando o agente.</strong> Um MaaxBot respondendo com base em manual velho é pior que nenhum suporte. Mitigação: versionamento explícito e indicador de "manual desatualizado" quando rotinas mudam após a publicação.</div></li>
+    </ul>
+  </section>
+
+  <footer>
+    CIGAM Scope Manager — Documento de visão v2 · Centrosoft · Estrutura MaaxGov · Desenvolvido com Claude Code
+  </footer>
+
+</div>
+
+<script>
+function showPane(i, btn){
+  document.querySelectorAll('.pane').forEach(function(p,j){p.classList.toggle('on', i===j);});
+  document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('on');});
+  btn.classList.add('on');
+}
+function setMode(ent){
+  document.getElementById('bent').classList.toggle('on', ent);
+  document.getElementById('besc').classList.toggle('on', !ent);
+  document.querySelectorAll('.hcost').forEach(function(e){e.style.display = ent ? 'none' : '';});
+  document.querySelectorAll('.hrow').forEach(function(e){e.style.display = ent ? 'none' : 'flex';});
+  document.getElementById('modenote').textContent = ent ? '⊘ Horas e valor ocultos do cliente neste modo' : '⊙ Visão interna — horas e valor visíveis';
+}
+setMode(true);
+var mvpOn=false;
+function toggleMvp(){
+  mvpOn=!mvpOn;
+  document.getElementById('mvpbtn').classList.toggle('on', mvpOn);
+  document.getElementById('mvpbtn').textContent = mvpOn ? '◆ Mostrando o MVP — clique para ver tudo' : '◇ Destacar apenas o MVP';
+  document.querySelectorAll('.tl-item').forEach(function(it){
+    it.classList.toggle('dim', mvpOn && !it.classList.contains('mvp'));
+  });
+}
+window.addEventListener('scroll', function(){
+  var h = document.documentElement;
+  var pct = (h.scrollTop) / (h.scrollHeight - h.clientHeight) * 100;
+  document.getElementById('progress').style.width = pct + '%';
+});
+var secs = Array.prototype.slice.call(document.querySelectorAll('section[id], .hero'));
+document.addEventListener('keydown', function(e){
+  if(e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+  if(/input|textarea/i.test(document.activeElement.tagName)) return;
+  var y = window.scrollY + 80;
+  var idx = 0;
+  for(var i=0;i<secs.length;i++){ if(secs[i].offsetTop <= y + 10) idx = i; }
+  var next = e.key === 'ArrowRight' ? Math.min(idx+1, secs.length-1) : Math.max(idx-1, 0);
+  secs[next].scrollIntoView({behavior:'smooth'});
+});
+if('IntersectionObserver' in window){
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){ if(en.isIntersecting){ en.target.classList.add('vis'); io.unobserve(en.target);} });
+  }, {threshold:.08});
+  document.querySelectorAll('.reveal').forEach(function(el){ io.observe(el); });
+} else {
+  document.querySelectorAll('.reveal').forEach(function(el){ el.classList.add('vis'); });
+}
+</script>
+</body>
+</html>

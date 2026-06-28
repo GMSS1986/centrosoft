@@ -43,6 +43,8 @@
     <a href="#arquitetura">Arquitetura</a>
     <a href="#backend">Backend</a>
     <a href="#frontend">Frontend</a>
+    <a href="#telas-padrao">Telas-padrão (UI)</a>
+    <a href="#catalogo">Catálogo (F1)</a>
     <a href="#estender">Como estender</a>
     <a href="#operacao">Operação</a>
   </nav>
@@ -110,6 +112,56 @@
         <code>bg-[var(--accent)]</code>, etc.</p>
       <p><strong>Confirmações:</strong> sempre o componente <code>ConfirmDialog</code>, nunca
         <code>confirm()</code> nativo. <strong>i18n:</strong> pt-BR (padrão) + en.</p>
+    </section>
+
+    <section id="telas-padrao">
+      <h2>Telas-padrão (UI)</h2>
+      <p>O <strong>padrão de telas está finalizado</strong>. Toda tela nova é montada a partir de
+        uma biblioteca de blocos em <code>components/shared/</code> — não se recria layout do zero.
+        A tela viva de referência é <code>routes/sectors/</code> (dados mock, só para exibir o
+        padrão; não tem backend).</p>
+      <p><strong>Regra de ouro: sem modais.</strong> Criar e editar são sempre uma
+        <strong>página inteira</strong> em rota dedicada (<code>/x/new</code>, <code>/x/:id/edit</code>),
+        que substitui a lista — nunca popup ou painel lateral.</p>
+      <p>Há dois esqueletos de tela:</p>
+      <table>
+        <tr><th>Tela</th><th>Composição (de cima pra baixo)</th></tr>
+        <tr><td><strong>Lista</strong></td>
+          <td><code>PageHeader</code> (título + ação) → <code>FilterBar</code> (busca + select) →
+            <code>DataTable</code> (ordenável, editar/excluir) → <code>ConfirmDialog</code></td></tr>
+        <tr><td><strong>Formulário</strong></td>
+          <td><code>FormPageHeader</code> (Voltar + título) → grade <code>md:grid-cols-2</code> de
+            <code>Field</code>/<code>Toggle</code> → <code>FormFooter</code> (Cancelar/Salvar) →
+            <code>TipNote</code></td></tr>
+      </table>
+      <p>A casca de tudo é o <code>DashboardLayout</code>: rail lateral escuro que colapsa (e fixa
+        com o pino) + <code>Topbar</code> + área de conteúdo. O slot de logo da sidebar
+        (<code>LogoSlot</code>) é um placeholder reservado, à espera da logo definitiva.</p>
+      <p class="note">O <strong>Catálogo</strong> (<code>components/catalog/</code>) já foi
+        <strong>migrado</strong> para essa biblioteca: as listas usam
+        <code>PageHeader + FilterBar + DataTable</code> (com drill-down via o <code>back</code> do
+        cabeçalho) e os formulários compõem <code>Field</code>/<code>SelectField</code>/<code>TextareaField</code>
+        + <code>FormFooter</code>. Inventário completo dos componentes em <code>reference.md</code>.</p>
+    </section>
+
+    <section id="catalogo">
+      <h2>Catálogo (F1)</h2>
+      <p>Primeira fatia do <strong>CIGAM Scope Manager</strong> (roadmap completo em
+        <code>docs/plano-implementacao.md</code>). É a <strong>base de conhecimento</strong>:
+        a hierarquia de que pendem precificador, escopo e flywheel das fases seguintes.</p>
+      <pre><code>Módulo  ──&lt;  Subárea  ──&lt;  Rotina</code></pre>
+      <table>
+        <tr><th>Domínio</th><th>Papel</th><th>Campos-chave</th></tr>
+        <tr><td><code>Module</code></td><td>Módulo CIGAM</td><td>code, name, functionalArea, prereqs[]</td></tr>
+        <tr><td><code>Subarea</code></td><td>Processo dentro de um módulo</td><td>module (ref), code, name, order</td></tr>
+        <tr><td><code>Routine</code></td><td>Rotina parametrizável</td><td>subarea (ref), code, name, paramHours, trainHours, complexity, <em>realHoursAccum</em></td></tr>
+      </table>
+      <p>Três CRUDs escopados por empresa, espelhando o domínio <code>Task</code>. No frontend,
+        a tela <strong>Catálogo</strong> faz <em>drill-down</em>: módulos → subáreas → rotinas
+        (<code>routes/catalog/</code>, componentes em <code>components/catalog/</code>).</p>
+      <p class="note"><code>realHoursAccum</code> (◆) alimenta o <strong>flywheel</strong> (real ×
+        estimado) na fase F8 — por isso não é alterável via PATCH; nasce em 0 e só muda pelo
+        fluxo de apontamento de horas reais.</p>
     </section>
 
     <section id="estender">

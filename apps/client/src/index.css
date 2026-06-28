@@ -20,11 +20,12 @@
   --glass-bg: rgba(255, 255, 255, 0.7);
   --glass-border: rgba(226, 228, 237, 0.8);
 
-  /* Accent (troque pela cor da sua marca) */
-  --accent: #4f46e5;
-  --accent-hover: #4338ca;
-  --accent-light: rgba(79, 70, 229, 0.1);
-  --accent-muted: rgba(79, 70, 229, 0.2);
+  /* Accent — laranja MAAX suavizado (derivado da logo #ff6600, menos saturado p/ uso em UI) */
+  --accent: #ee8a55;
+  --accent-hover: #dc7740;
+  --accent-light: rgba(238, 138, 85, 0.12);
+  --accent-muted: rgba(238, 138, 85, 0.22);
+  --on-accent: #ffffff;
 
   /* Status */
   --success: #248a01;
@@ -43,10 +44,17 @@
   --shadow-dropdown: 0 8px 24px rgba(16, 24, 40, 0.12);
 
   /* Layout */
-  --sidebar-width: 240px;
-  --sidebar-collapsed: 64px;
+  --sidebar-width: 72px;
+  --sidebar-width-expanded: 240px;
   --header-height: 60px;
-  --sidebar-bg: #ffffff;
+
+  /* Sidebar escura (rail de ícones) */
+  --sidebar-bg: #15181e;
+  --sidebar-border: #23262e;
+  --sidebar-icon: #9097a3;
+  --sidebar-icon-hover: #ffffff;
+  --sidebar-icon-active: #ffffff;
+  --sidebar-active-bg: rgba(238, 138, 85, 0.16);
 }
 
 body {

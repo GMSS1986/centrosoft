@@ -3,6 +3,17 @@
 > **Papel deste arquivo:** fonte rápida de FATOS. A narrativa vive em `docs/index.html`.
 > **Regra:** fato novo/alterado → atualizar AQUI **e** na doc HTML, na mesma tarefa.
 
+## Mapa de documentos (`docs/`)
+
+| Doc | Papel |
+|---|---|
+| `reference.md` (este) | FATOS densos do estado **atual**: endpoints, models, env, quirks |
+| `index.html` | Narrativa para humanos (arquitetura, fluxos) — abrir no navegador |
+| `padroes-ui.md` | Decisões de UI/UX acordadas (P1–P3); regra inegociável é promovida ao `CLAUDE.md` |
+| `plano-implementacao.md` | Roadmap das 8 fases do CIGAM Scope Manager (estado **planejado**, não implementado) |
+| `scope-manager-visao.html` | Visão do produto (CIGAM Scope Manager) — abrir no navegador |
+| `assets/` | Imagens de referência (telas-padrão, menu, logo) usadas pelos docs |
+
 ## URLs & identificadores
 
 | Item | Valor |
@@ -40,6 +51,12 @@ Validadas com Zod em `apps/server/src/config/env.ts` — processo aborta se inv�
 | GET | `/tasks/:id` | sim | `taskService.get` |
 | PATCH | `/tasks/:id` | sim | `taskService.update` |
 | DELETE | `/tasks/:id` | sim | `taskService.remove` (soft delete) |
+| GET | `/modules` | sim | `moduleService.list` |
+| POST · GET · PATCH · DELETE | `/modules` · `/modules/:id` | sim | `moduleService.*` (DELETE = soft) |
+| GET | `/subareas` | sim | `subareaService.list` (query `?moduleId=`) |
+| POST · GET · PATCH · DELETE | `/subareas` · `/subareas/:id` | sim | `subareaService.*` (PATCH não reparenta; DELETE = soft) |
+| GET | `/routines` | sim | `routineService.list` (query `?subareaId=`) |
+| POST · GET · PATCH · DELETE | `/routines` · `/routines/:id` | sim | `routineService.*` (PATCH não reparenta nem altera `realHoursAccum`; DELETE = soft) |
 | GET | `/health` | não | — |
 
 ## Models (MongoDB)
@@ -49,6 +66,16 @@ Validadas com Zod em `apps/server/src/config/env.ts` — processo aborta se inv�
 | `Company` | `name`; timestamps |
 | `User` | `name`, `email` (unique), `passwordHash` (select:false), `role` (admin/member), `company` (ref, index) |
 | `Task` | `company` (ref, index), `title`, `description`, `status` (todo/doing/done), `priority` (low/medium/high), `is_deleted` |
+| `Module` | `company` (ref, index), `name`, `code`, `functionalArea`, `prereqs` (string[]), `is_deleted` |
+| `Subarea` | `company` (ref, index), `module` (ref, index), `code`, `name`, `order`, `is_deleted` |
+| `Routine` | `company` (ref, index), `subarea` (ref, index), `code`, `name`, `paramHours`, `trainHours`, `complexity` (low/medium/high), `implNotes`, `realHoursAccum` (◆ flywheel), `is_deleted` |
+
+> **`code` (catálogo):** obrigatório e **único por empresa** nos três models — índice composto
+> `{ company, code }` único, parcial em `is_deleted: false`. Violação → o service traduz para erro
+> 409 (`utils/mongo-errors.ts`). Nos forms, `code` é sempre o **1º campo**.
+
+> **F1 — Catálogo (base de conhecimento):** `Module → Subarea → Routine`. `realHoursAccum` é
+> reservado ao flywheel (F8) — não muda via PATCH. Roadmap completo em `plano-implementacao.md`.
 
 Tipos compartilhados (DTOs/enums) em `packages/shared/src/index.ts`.
 
@@ -59,12 +86,48 @@ Tipos compartilhados (DTOs/enums) em `packages/shared/src/index.ts`.
 - Estado de auth: `contexts/auth-context.tsx` (`useAuth`). Rotas privadas via `<ProtectedRoute>`.
 - Design tokens em `src/index.css` (`--text-*`, `--surface`, `--accent`, `--success`…).
 - i18n: pt-BR (default) + en em `src/i18n/locales/`.
+- Toasts: `sonner` (`<Toaster richColors>` em `App.tsx`) — feedback de salvar/excluir.
+
+## Telas-padrão (UI) — biblioteca em `components/shared/`
+
+> Padrão de telas **finalizado**. Toda tela nova compõe estes blocos (não recriar do zero).
+> Tela-referência viva: `routes/sectors/` (dados mock, só vitrine do padrão — sem backend).
+
+**Sem modais.** Criar/editar é sempre **página inteira** numa rota dedicada (`/x/new`, `/x/:id/edit`).
+
+| Componente | Papel | Props-chave |
+|---|---|---|
+| `dashboard-layout.tsx` | Casca: rail lateral escuro (colapsa/fixa via `Pin`) + `Topbar` + `<Outlet>` | — |
+| `topbar.tsx` | Barra superior branca: ícones (msgs/sino) + "Powered by" + `UserMenu` | — |
+| `user-menu.tsx` | Avatar com dropdown (trocar senha, logout) | — |
+| `logo.tsx` | `Logo` (SVG MAAX, topbar) + `LogoSlot` (placeholder reservado na sidebar) | `className` |
+| `page-header.tsx` | Cabeçalho de **lista**: (Voltar opcional) + eyebrow + título + botão de ação | `eyebrow`, `title`, `back`, `action{label,onClick}` |
+| `filter-bar.tsx` | Card de filtros: busca + select opcional + Buscar/Atualizar | `searchValue`, `onSearchChange`, `searchLabel`, `select`, `onRefresh` |
+| `data-table.tsx` | Tabela ordenável em card, com colunas editar/excluir | `columns`, `rows`, `getRowId`, `initialSortKey`, `onEdit`, `onDelete` |
+| `status-badge.tsx` | Pílula ativo/inativo | `active`, `activeLabel`, `inactiveLabel` |
+| `spinner.tsx` | Spinner de carregamento centralizado | — |
+| `form-page-header.tsx` | Cabeçalho de **formulário**: Voltar + eyebrow + título | `eyebrow`, `title`, `backLabel`, `onBack` |
+| `field.tsx` | Controles de form "outlined" com label: `Field` (input), `SelectField` (select), `TextareaField` (textarea) | `label`, `required`, `hint`, `adornment`/`options` |
+| `toggle.tsx` | Switch (pílula) com label + descrição | `label`, `checked`, `onChange`, `description` |
+| `form-footer.tsx` | Rodapé do form: Cancelar (outline) + Salvar (accent) | `cancelLabel`, `saveLabel`, `onCancel`, `isPending` |
+| `tip-note.tsx` | Nota/dica inline com ícone | `children` |
+| `confirm-dialog.tsx` | Diálogo de confirmação (nunca `confirm()` nativo) | `open`, `title`, `message`, `variant`, `onConfirm`, `onCancel` |
+
+**Composição da tela de LISTA:** `PageHeader` → `FilterBar` → `DataTable` → `ConfirmDialog` (excluir).
+Em **drill-down** (subnível), o `PageHeader` recebe `back` (ex.: subáreas de um módulo).
+**Composição da tela de FORMULÁRIO:** `FormPageHeader` → `<form>` com grid `md:grid-cols-2` de
+`Field`/`SelectField`/`TextareaField`/`Toggle` → `FormFooter` → `TipNote`.
+
+> **Catálogo (`components/catalog/`)** já foi **migrado** para essa biblioteca: as listas
+> (`routes/catalog/`) usam `PageHeader`+`FilterBar`+`DataTable` e os forms (`module/subarea/routine-form`)
+> compõem `Field`/`SelectField`/`TextareaField`+`FormFooter`. Restam só os 3 forms de domínio (mapeiam
+> os campos de cada entidade).
 
 ## Operação & build
 
 | Item | Fato |
 |---|---|
-| Dev | `npm run dev` (dev.sh mata portas 3000/5173 e sobe os dois) |
+| Dev | `npm run dev` (dev.mjs mata portas 3000/5173 e sobe os dois; multiplataforma) |
 | Build | `npm run build` = shared → server → client (nesta ordem) |
 | Backend ESM | imports relativos com extensão **`.js`** obrigatória |
 | Alias `@/` → src | só no client |
@@ -83,4 +146,5 @@ Tipos compartilhados (DTOs/enums) em `packages/shared/src/index.ts`.
 | Arquitetura (Service Layer) | `#arquitetura` |
 | Backend | `#backend` |
 | Frontend | `#frontend` |
+| Telas-padrão (UI) | `#telas-padrao` |
 | Como estender | `#estender` |
