@@ -151,7 +151,12 @@ e **edita as horas** conforme a experiência real (flywheel manual).
 
 ---
 
-### F2 — Importador do `.xlsm` (seed real) ⬜
+### F2 — Importador do `.xlsm` (seed real) ✅
+
+> **Concluída (jun/2026).** Bootstrap único (NÃO feature do produto): **66 módulos + 1286 rotinas**
+> importados para a empresa `CIGAM (seed)` (login `admin@cigam.seed`). Dois estágios — extração
+> Excel COM (`extract-scope.ps1`) → JSON → importação Mongo (`import-scope.ts`), conservador por
+> `code`. `.xlsm` fora do git. Refletida em `reference.md` (#F2) + `index.html`.
 
 **Objetivo:** popular o catálogo com os **~67 módulos e ~1.317 rotinas reais** do `.xlsm`
 (horas, etapa, padrão/extra, local). Dá dados reais para validar F3–F6.
@@ -336,7 +341,7 @@ e indicadores comerciais.
 ## 5. Sequenciamento e dependências
 
 ```
-F1 ✅ ─→ F2 ─→ F3 ─┐
+F1 ✅ ─→ F2 ✅ ─→ F3 ─┐
             └→ F4 ─┴→ F5 ─→ F6   (MVP vendável = F1→F6)
                         │     └────────→ F9 ─→ (parte F10)
                         └→ F7 ─→ F8

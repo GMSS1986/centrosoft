@@ -9,3 +9,7 @@ packages/*/dist/
 # Config local do Claude Code (pessoal)
 .claude/settings.local.json
 *.tsbuildinfo
+
+# F2 — seed: arquivo-fonte (.xlsm) e JSON intermediário ficam fora do git
+*.xlsm
+apps/server/scripts/.seed/

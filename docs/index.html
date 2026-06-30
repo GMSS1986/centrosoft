@@ -165,6 +165,18 @@
       <p class="note"><code>hours</code> é editável (precificação dinâmica). Já <code>realHoursAccum</code>
         (◆) alimenta o <strong>flywheel automático</strong> (real × estimado) na fase F8 — por isso não é
         alterável via PATCH; nasce em 0 e só muda pelo fluxo de apontamento de horas reais.</p>
+
+      <h3>Seed do catálogo — importador do <code>.xlsm</code> (F2)</h3>
+      <p>Para ter <strong>dados reais</strong> para testar e editar, um <strong>bootstrap único</strong>
+        (não é feature do produto) importa o Excel da CIGAM em dois estágios: um script
+        <strong>PowerShell + Excel COM</strong> (<code>extract-scope.ps1</code>) extrai as abas
+        <code>Módulos3</code>/<code>Escolha os Módulos</code> para um JSON normalizado, e um script
+        <strong>Node + Mongoose</strong> (<code>import-scope.ts</code>) gera os <code>code</code>
+        (<code>MOD-001</code>, <code>MOD-001-R001</code>) e popula o Mongo. Resultado:
+        <strong>66 módulos + 1286 rotinas</strong> na empresa <code>CIGAM (seed)</code>
+        (login <code>admin@cigam.seed</code>). É <strong>conservador</strong> — re-rodar não duplica nem
+        sobrescreve edições manuais. O <code>.xlsm</code> fica fora do git. Detalhes em
+        <code>reference.md</code> (#F2).</p>
     </section>
 
     <section id="estender">
@@ -186,7 +198,9 @@
 npm install
 npm run dev            # server :3000 + client :5173
 npm run build          # shared → server → client</code></pre>
-      <p>Sem seed: crie a 1ª conta via <code>POST /api/auth/register</code> (cria empresa + admin).</p>
+      <p>A 1ª conta nasce via <code>POST /api/auth/register</code> (cria empresa + admin). Para popular
+        o catálogo com dados reais de teste, use o importador do <code>.xlsm</code> (F2):
+        <code>npm run extract-scope -w apps/server</code> e <code>npm run import-scope -w apps/server</code>.</p>
     </section>
   </main>
 </div>

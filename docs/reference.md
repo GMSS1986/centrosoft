@@ -10,7 +10,7 @@
 | `reference.md` (este) | FATOS densos do estado **atual**: endpoints, models, env, quirks |
 | `index.html` | Narrativa para humanos (arquitetura, fluxos) — abrir no navegador |
 | `padroes-ui.md` | Decisões de UI/UX acordadas (P1–P3); regra inegociável é promovida ao `CLAUDE.md` |
-| `plano-implementacao.md` | Roadmap das 10 fases do CIGAM Scope Manager (estado **planejado**; só F1 implementada) |
+| `plano-implementacao.md` | Roadmap das 10 fases do CIGAM Scope Manager (estado **planejado**; F1 e F2 implementadas) |
 | `scope-manager-visao.html` | Visão do produto (CIGAM Scope Manager) — abrir no navegador |
 | `assets/` | Imagens de referência (telas-padrão, menu, logo) usadas pelos docs |
 
@@ -103,10 +103,10 @@ Tipos compartilhados (DTOs/enums) em `packages/shared/src/index.ts`.
 | `logo.tsx` | `Logo` (SVG MAAX, topbar) + `LogoSlot` (placeholder reservado na sidebar) | `className` |
 | `page-header.tsx` | Cabeçalho de **lista**: (Voltar opcional) + eyebrow + título + botão de ação | `eyebrow`, `title`, `back`, `action{label,onClick}` |
 | `filter-bar.tsx` | Card de filtros: busca + select opcional + Buscar/Atualizar | `searchValue`, `onSearchChange`, `searchLabel`, `select`, `onRefresh` |
-| `data-table.tsx` | Tabela ordenável em card, com colunas editar/excluir | `columns`, `rows`, `getRowId`, `initialSortKey`, `onEdit`, `onDelete` |
+| `data-table.tsx` | Tabela ordenável em card, com ações ver/editar/excluir | `columns`, `rows`, `getRowId`, `initialSortKey`, `onView`+`viewTitle` (drill-down), `onEdit`, `onDelete` |
 | `status-badge.tsx` | Pílula ativo/inativo | `active`, `activeLabel`, `inactiveLabel` |
 | `spinner.tsx` | Spinner de carregamento centralizado | — |
-| `form-page-header.tsx` | Cabeçalho de **formulário**: Voltar + eyebrow + título | `eyebrow`, `title`, `backLabel`, `onBack` |
+| `form-page-header.tsx` | Cabeçalho de **formulário**: Voltar + eyebrow + título (+ ação opcional à direita) | `eyebrow`, `title`, `backLabel`, `onBack`, `action{label,onClick,icon}` |
 | `field.tsx` | Controles de form "outlined" com label: `Field` (input), `SelectField` (select), `TextareaField` (textarea) | `label`, `required`, `hint`, `adornment`/`options` |
 | `toggle.tsx` | Switch (pílula) com label + descrição | `label`, `checked`, `onChange`, `description` |
 | `form-footer.tsx` | Rodapé do form: Cancelar (outline) + Salvar (accent) | `cancelLabel`, `saveLabel`, `onCancel`, `isPending` |
@@ -132,10 +132,30 @@ Em **drill-down** (subnível), o `PageHeader` recebe `back` (ex.: subáreas de u
 | Backend ESM | imports relativos com extensão **`.js`** obrigatória |
 | Alias `@/` → src | só no client |
 
+## F2 — Importador do escopo (`.xlsm`) — bootstrap único
+
+> Ferramenta de **migração/bootstrap**, NÃO feature do produto. Popula o catálogo com os dados
+> reais do Excel só para testar o modelo e ter base editável. Windows-only (Excel COM). Dois estágios:
+
+| Estágio | Arquivo | O que faz |
+|---|---|---|
+| 1 — extrair | `apps/server/scripts/extract-scope.ps1` | Excel COM lê `Módulos3` + `Escolha os Módulos`, normaliza p/ enums e grava `scripts/.seed/scope-data.json` |
+| 2 — importar | `apps/server/scripts/import-scope.ts` | lê o JSON, gera `code` e popula Mongo escopado na empresa-alvo |
+
+- **Rodar:** `npm run extract-scope` depois `npm run import-scope` (ambos `-w apps/server`). `--force` zera a empresa-alvo e reimporta.
+- **Dados (jun/2026):** 66 módulos + 1286 rotinas (1317 funcionalidades − linhas de subtotal).
+- **Empresa-alvo:** `CIGAM (seed)` (criada se faltar) + **login** `admin@cigam.seed` / `cigam@2026` (admin criado pelo importador, para logar e ver o catálogo).
+- **`code` gerado:** módulos `MOD-001…` (ordem alfabética); rotinas `MOD-NNN-R001…` (sequencial no módulo).
+- **De-para:** Padrão/Extra→`scopeType`; Etapa (nº)→`stage`; Cliente/Online→`onsite/remote`; Precisa-Usuário→`requiresUser`; Tempo→`hours` (0 quando ausente). `complexity`/`clientResponsible` ficam no default (preenchidos à mão).
+- **Conservador:** se o `code` já existe, **pula** (não sobrescreve edições). Idempotente por `code`.
+- **Fora do git:** o `.xlsm` e `scripts/.seed/` estão no `.gitignore`.
+
 ## O que NÃO existe (anti-alucinação)
 
 - **CI / lint / testes E2E**: não configurados.
-- **Seed / migrations**: não existem; company nasce no register.
+- **Migrations**: não existem (MongoDB/Mongoose).
+- **Seed do produto**: não há seed automático; a 1ª conta nasce no register. O único seed é o
+  **importador do `.xlsm` (F2)** — bootstrap manual de dados de teste, não parte do runtime.
 - **Redis / BullMQ / Socket.IO / MCP**: fora do scaffold (adicione se precisar — ver MAAX Bot v2 como referência).
 
 ## Mapa de seções da doc (`docs/index.html`)
