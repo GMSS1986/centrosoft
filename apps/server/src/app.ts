@@ -6,7 +6,6 @@ import { authPlugin } from './plugins/auth.js';
 import { authRoutes } from './routes/auth.routes.js';
 import { taskRoutes } from './routes/task.routes.js';
 import { moduleRoutes } from './routes/module.routes.js';
-import { subareaRoutes } from './routes/subarea.routes.js';
 import { routineRoutes } from './routes/routine.routes.js';
 
 export async function buildApp() {
@@ -34,9 +33,8 @@ export async function buildApp() {
   // Rotas montadas sob /api (prefixo). Routes só validam input e chamam o service.
   await app.register(authRoutes, { prefix: '/api/auth' });
   await app.register(taskRoutes, { prefix: '/api/tasks' });
-  // F1 — Catálogo (base de conhecimento)
+  // F1 — Catálogo (base de conhecimento): Módulo → Rotina
   await app.register(moduleRoutes, { prefix: '/api/modules' });
-  await app.register(subareaRoutes, { prefix: '/api/subareas' });
   await app.register(routineRoutes, { prefix: '/api/routines' });
 
   return app;

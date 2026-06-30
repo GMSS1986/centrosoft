@@ -10,7 +10,7 @@
 | `reference.md` (este) | FATOS densos do estado **atual**: endpoints, models, env, quirks |
 | `index.html` | Narrativa para humanos (arquitetura, fluxos) — abrir no navegador |
 | `padroes-ui.md` | Decisões de UI/UX acordadas (P1–P3); regra inegociável é promovida ao `CLAUDE.md` |
-| `plano-implementacao.md` | Roadmap das 8 fases do CIGAM Scope Manager (estado **planejado**, não implementado) |
+| `plano-implementacao.md` | Roadmap das 10 fases do CIGAM Scope Manager (estado **planejado**; só F1 implementada) |
 | `scope-manager-visao.html` | Visão do produto (CIGAM Scope Manager) — abrir no navegador |
 | `assets/` | Imagens de referência (telas-padrão, menu, logo) usadas pelos docs |
 
@@ -53,10 +53,8 @@ Validadas com Zod em `apps/server/src/config/env.ts` — processo aborta se inv�
 | DELETE | `/tasks/:id` | sim | `taskService.remove` (soft delete) |
 | GET | `/modules` | sim | `moduleService.list` |
 | POST · GET · PATCH · DELETE | `/modules` · `/modules/:id` | sim | `moduleService.*` (DELETE = soft) |
-| GET | `/subareas` | sim | `subareaService.list` (query `?moduleId=`) |
-| POST · GET · PATCH · DELETE | `/subareas` · `/subareas/:id` | sim | `subareaService.*` (PATCH não reparenta; DELETE = soft) |
-| GET | `/routines` | sim | `routineService.list` (query `?subareaId=`) |
-| POST · GET · PATCH · DELETE | `/routines` · `/routines/:id` | sim | `routineService.*` (PATCH não reparenta nem altera `realHoursAccum`; DELETE = soft) |
+| GET | `/routines` | sim | `routineService.list` (query `?moduleId=`) |
+| POST · GET · PATCH · DELETE | `/routines` · `/routines/:id` | sim | `routineService.*` (PATCH não reparenta `module` nem altera `realHoursAccum`; DELETE = soft) |
 | GET | `/health` | não | — |
 
 ## Models (MongoDB)
@@ -66,16 +64,17 @@ Validadas com Zod em `apps/server/src/config/env.ts` — processo aborta se inv�
 | `Company` | `name`; timestamps |
 | `User` | `name`, `email` (unique), `passwordHash` (select:false), `role` (admin/member), `company` (ref, index) |
 | `Task` | `company` (ref, index), `title`, `description`, `status` (todo/doing/done), `priority` (low/medium/high), `is_deleted` |
-| `Module` | `company` (ref, index), `name`, `code`, `functionalArea`, `prereqs` (string[]), `is_deleted` |
-| `Subarea` | `company` (ref, index), `module` (ref, index), `code`, `name`, `order`, `is_deleted` |
-| `Routine` | `company` (ref, index), `subarea` (ref, index), `code`, `name`, `paramHours`, `trainHours`, `complexity` (low/medium/high), `implNotes`, `realHoursAccum` (◆ flywheel), `is_deleted` |
+| `Module` | `company` (ref, index), `name`, `code`, `functionalArea` (= Tipo/Grupo: Fiscal\Contábil, Adm, PCP, RH…), `prereqs` (string[]), `is_deleted` |
+| `Routine` | `company` (ref, index), `module` (ref, index), `code`, `name`, `scopeType` (standard/extra), `hours` (editável), `stage` (levantamento/parametrizacao/treinamento/homologacao/limpeza/golive), `location` (onsite/remote), `requiresUser` (bool), `complexity` (low/medium/high), `implNotes`, `realHoursAccum` (◆ flywheel), `is_deleted` |
 
-> **`code` (catálogo):** obrigatório e **único por empresa** nos três models — índice composto
+> **`code` (catálogo):** obrigatório e **único por empresa** nos dois models — índice composto
 > `{ company, code }` único, parcial em `is_deleted: false`. Violação → o service traduz para erro
 > 409 (`utils/mongo-errors.ts`). Nos forms, `code` é sempre o **1º campo**.
 
-> **F1 — Catálogo (base de conhecimento):** `Module → Subarea → Routine`. `realHoursAccum` é
-> reservado ao flywheel (F8) — não muda via PATCH. Roadmap completo em `plano-implementacao.md`.
+> **F1 — Catálogo (base de conhecimento):** `Module → Routine` (dois níveis, espelha o arquivo de
+> escopo CIGAM). A `Routine` é o cadastro dinâmico: `scopeType` (padrão/extra) + `hours` editável
+> (ajustável conforme a experiência real) + `stage`/`location`/`requiresUser`. `realHoursAccum` é
+> reservado ao flywheel automático (F8) — não muda via PATCH. Roadmap em `plano-implementacao.md`.
 
 Tipos compartilhados (DTOs/enums) em `packages/shared/src/index.ts`.
 
@@ -119,9 +118,9 @@ Em **drill-down** (subnível), o `PageHeader` recebe `back` (ex.: subáreas de u
 `Field`/`SelectField`/`TextareaField`/`Toggle` → `FormFooter` → `TipNote`.
 
 > **Catálogo (`components/catalog/`)** já foi **migrado** para essa biblioteca: as listas
-> (`routes/catalog/`) usam `PageHeader`+`FilterBar`+`DataTable` e os forms (`module/subarea/routine-form`)
-> compõem `Field`/`SelectField`/`TextareaField`+`FormFooter`. Restam só os 3 forms de domínio (mapeiam
-> os campos de cada entidade).
+> (`routes/catalog/`) usam `PageHeader`+`FilterBar`+`DataTable` e os 2 forms (`module/routine-form`)
+> compõem `Field`/`SelectField`/`TextareaField`/`Toggle`+`FormFooter`. Drill-down de 2 níveis:
+> lista de módulos → rotinas do módulo (`/catalog/modules/:moduleId`).
 
 ## Operação & build
 

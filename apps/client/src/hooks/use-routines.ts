@@ -3,8 +3,8 @@ import { routineApi, type RoutineInput } from '@/services/routine.service';
 
 const KEY = ['routines'];
 
-export function useRoutines(subareaId?: string) {
-  return useQuery({ queryKey: [...KEY, subareaId ?? 'all'], queryFn: () => routineApi.list(subareaId) });
+export function useRoutines(moduleId?: string) {
+  return useQuery({ queryKey: [...KEY, moduleId ?? 'all'], queryFn: () => routineApi.list(moduleId) });
 }
 
 export function useRoutine(id: string) {

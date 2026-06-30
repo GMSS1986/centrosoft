@@ -1,23 +1,26 @@
 import { Routine, type IRoutine } from '../models/index.js';
 import { rethrowDuplicate } from '../utils/mongo-errors.js';
-import type { Complexity } from '@app/shared';
+import type { Complexity, ScopeType, ImplStage, WorkLocation } from '@app/shared';
 
 // Service Layer: toda a lógica vive aqui; rotas só validam e chamam. Query escopada por company.
 
 interface CreateRoutineInput {
   companyId: string;
-  subarea: string;
+  module: string;
   code: string;
   name: string;
-  paramHours?: number;
-  trainHours?: number;
+  scopeType?: ScopeType;
+  hours?: number;
+  stage?: ImplStage;
+  location?: WorkLocation;
+  requiresUser?: boolean;
   complexity?: Complexity;
   implNotes?: string;
 }
 
 interface ListRoutinesInput {
   companyId: string;
-  subareaId?: string;
+  moduleId?: string;
 }
 
 export const routineService = {
@@ -25,11 +28,14 @@ export const routineService = {
     try {
       return await Routine.create({
         company: input.companyId,
-        subarea: input.subarea,
+        module: input.module,
         code: input.code,
         name: input.name,
-        paramHours: input.paramHours ?? 0,
-        trainHours: input.trainHours ?? 0,
+        scopeType: input.scopeType ?? 'standard',
+        hours: input.hours ?? 0,
+        stage: input.stage ?? 'parametrizacao',
+        location: input.location ?? 'remote',
+        requiresUser: input.requiresUser ?? false,
         complexity: input.complexity ?? 'medium',
         implNotes: input.implNotes ?? '',
       });
@@ -40,7 +46,7 @@ export const routineService = {
 
   async list(input: ListRoutinesInput): Promise<IRoutine[]> {
     const query: Record<string, unknown> = { company: input.companyId, is_deleted: false };
-    if (input.subareaId) query.subarea = input.subareaId;
+    if (input.moduleId) query.module = input.moduleId;
     return Routine.find(query).sort({ name: 1 });
   },
 
@@ -50,7 +56,7 @@ export const routineService = {
 
   async update(id: string, companyId: string, data: Partial<IRoutine>): Promise<IRoutine | null> {
     // Campos protegidos nunca vêm do input (realHoursAccum só muda via fluxo do flywheel).
-    const { company, _id, is_deleted, realHoursAccum, ...safe } = data as Record<string, unknown>;
+    const { company, _id, is_deleted, realHoursAccum, module, ...safe } = data as Record<string, unknown>;
     try {
       return await Routine.findOneAndUpdate(
         { _id: id, company: companyId, is_deleted: false },

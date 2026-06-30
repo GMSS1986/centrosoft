@@ -3,26 +3,29 @@ import { z } from 'zod';
 import { routineService } from '../services/routine.service.js';
 
 const createRoutineSchema = z.object({
-  subarea: z.string().min(1),
+  module: z.string().min(1),
   code: z.string().min(1),
   name: z.string().min(1),
-  paramHours: z.number().optional(),
-  trainHours: z.number().optional(),
+  scopeType: z.enum(['standard', 'extra']).optional(),
+  hours: z.number().optional(),
+  stage: z.enum(['levantamento', 'parametrizacao', 'treinamento', 'homologacao', 'limpeza', 'golive']).optional(),
+  location: z.enum(['onsite', 'remote']).optional(),
+  requiresUser: z.boolean().optional(),
   complexity: z.enum(['low', 'medium', 'high']).optional(),
   implNotes: z.string().optional(),
 });
 
-// Update não permite reparentar (mudar de subárea): omite `subarea`.
-const updateRoutineSchema = createRoutineSchema.omit({ subarea: true }).partial();
+// Update não permite reparentar (mudar de módulo): omite `module`.
+const updateRoutineSchema = createRoutineSchema.omit({ module: true }).partial();
 
 export async function routineRoutes(app: FastifyInstance) {
   // Todas as rotas de rotina exigem autenticação.
   app.addHook('onRequest', app.authenticate);
 
-  // GET /api/routines (filtro opcional ?subareaId=)
+  // GET /api/routines (filtro opcional ?moduleId=)
   app.get('/', async (req) => {
-    const { subareaId } = req.query as { subareaId?: string };
-    return routineService.list({ companyId: req.auth.companyId, subareaId });
+    const { moduleId } = req.query as { moduleId?: string };
+    return routineService.list({ companyId: req.auth.companyId, moduleId });
   });
 
   // POST /api/routines

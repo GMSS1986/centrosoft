@@ -1,19 +1,22 @@
 import { api } from './api';
-import type { RoutineDTO, Complexity } from '@app/shared';
+import type { RoutineDTO, Complexity, ScopeType, ImplStage, WorkLocation } from '@app/shared';
 
 export interface RoutineInput {
-  subarea: string;
+  module: string;
   code: string;
   name: string;
-  paramHours?: number;
-  trainHours?: number;
+  scopeType?: ScopeType;
+  hours?: number;
+  stage?: ImplStage;
+  location?: WorkLocation;
+  requiresUser?: boolean;
   complexity?: Complexity;
   implNotes?: string;
 }
 
 export const routineApi = {
-  async list(subareaId?: string): Promise<RoutineDTO[]> {
-    const { data } = await api.get<RoutineDTO[]>('/routines', { params: { subareaId } });
+  async list(moduleId?: string): Promise<RoutineDTO[]> {
+    const { data } = await api.get<RoutineDTO[]>('/routines', { params: { moduleId } });
     return data;
   },
   async get(id: string): Promise<RoutineDTO> {

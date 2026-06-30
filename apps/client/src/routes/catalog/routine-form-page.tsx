@@ -8,7 +8,7 @@ import { TipNote } from '@/components/shared/tip-note';
 import { Spinner } from '@/components/shared/spinner';
 
 export function RoutineFormPage() {
-  const { id, subareaId: subareaParam } = useParams();
+  const { id, moduleId: moduleParam } = useParams();
   const { t } = useTranslation();
   const navigate = useNavigate();
   const isEdit = !!id;
@@ -18,8 +18,8 @@ export function RoutineFormPage() {
 
   if (isEdit && isLoading) return <Spinner />;
 
-  const subareaId = isEdit ? routine?.subarea ?? '' : subareaParam ?? '';
-  const back = `/catalog/subareas/${subareaId}`;
+  const moduleId = isEdit ? routine?.module ?? '' : moduleParam ?? '';
+  const back = `/catalog/modules/${moduleId}`;
   const onError = (err: unknown) =>
     toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? t('common.error'));
 
@@ -32,7 +32,7 @@ export function RoutineFormPage() {
         onBack={() => navigate(back)}
       />
       <RoutineForm
-        subareaId={subareaId}
+        moduleId={moduleId}
         initial={isEdit ? routine : undefined}
         isPending={createRoutine.isPending || updateRoutine.isPending}
         onCancel={() => navigate(back)}

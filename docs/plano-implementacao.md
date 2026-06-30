@@ -1,7 +1,8 @@
 # Plano de Implementação — CIGAM Scope Manager
 
 > **Papel deste arquivo:** roadmap técnico de TODAS as fases, escrito antes de codar.
-> Mapeia a visão do produto (`scope-manager-visao.html`) na arquitetura real do projeto.
+> Mapeia a visão do produto (`scope-manager-visao.html`) **e o processo comercial real**
+> (`Documento de Definição de Escopo CIGAM.xlsm`) na arquitetura do projeto.
 > **Não descreve o que existe** — descreve o que será construído. O estado atual de fato vive
 > em `reference.md` (fatos) e `index.html` (narrativa).
 >
@@ -18,51 +19,72 @@
 
 ---
 
-## 0. Reality check — visão × scaffold
+## 0. Reality check — visão × scaffold × processo real
 
-O documento de visão pressupõe stack genérica; o projeto real diverge. Estas decisões já estão
-**tomadas** pelo scaffold e valem para todas as fases:
+Duas fontes alimentam este plano: a **visão** (genérica) e o **`.xlsm`** (o motor comercial que a
+CIGAM já opera). Onde divergem, **o `.xlsm` vence** — é o processo real a ser replicado.
+
+### 0.1 Visão × scaffold (decisões já fechadas pelo scaffold)
 
 | Visão diz | Projeto é | Resolução |
 |---|---|---|
 | PostgreSQL + migrations | **MongoDB + Mongoose** | Seguir o scaffold. Modelos Mongo, sem migrations. |
-| Multi-tenant (schema vs tenant_id) | Campo `company` (ObjectId) em todo doc | Padrão existente. Toda query escopada por `companyId`. |
+| Multi-tenant (schema vs tenant_id) | Campo `company` (ObjectId) em todo doc | Toda query escopada por `companyId`. |
 | Node REST stack MaaxGov | Fastify 5 + Service Layer | Igual. |
-| 5 perfis de usuário | `role: admin \| member` | **Mantido admin/member** até F5/F6 (decisão do produto). |
+| 5 perfis de usuário | `role: admin \| member` | Mantido admin/member até F7 (expansão de papéis). |
 
-### Capacidades que o scaffold NÃO tem (infra nova, ver §3)
+### 0.2 O que o `.xlsm` ensina (e o plano antigo não capturava)
+
+| Conceito real do `.xlsm` | Como entra no plano |
+|---|---|
+| Horas estimadas por rotina, **editáveis** | ✅ já na `Routine` (F1) |
+| **Padrão × Extra** por rotina | ✅ já na `Routine` (F1, `scopeType`) |
+| **Etapa / Local / Precisa-do-usuário** | ✅ já na `Routine` (F1) |
+| ~67 módulos / ~1.317 rotinas reais | **F2 — Importador** (o `.xlsm` é o seed) |
+| **Regime tributário × Segmento** filtram o escopo | **F4** (enums `TaxRegime`/`Segment` + filtro) |
+| **Empresa/CNPJ/Unidade** do cliente | **F5** (`ClientUnit`) |
+| **Incremento por unidade/CNPJ** (1ª +10%, demais +5%) | **F5** (motor de preço) |
+| **Taxa-hora (consultoria) + GP por % (decisão #4)** | **F4** (`PricingConfig`) + **F5** (motor) |
+| **Premissas / Não-Escopo / Cliente Padrão** | **F4** (`ProposalTemplate` versionado) |
+| **Snapshot** da proposta (preço/escopo congelados) | **F5** (`ProposalScope` versiona a geração) |
+| Cronograma com **fases + equipe (LT/Técnico/AN/GP/Consultor)** | **F7** (execução) |
+
+### 0.3 Capacidades que o scaffold NÃO tem (infra nova, ver §3)
 
 - **IA / Anthropic** — agentes entrevistador, precificador, redator, suporte. Hoje: zero.
 - **Upload de arquivos** — anexos, evidências, prints. Hoje: zero.
 - **Geração de PDF** — proposta e manual.
-- **Portal externo do cliente** — auth por token/guest separada do JWT interno.
-- **Seed de horas-base** — projeto não tem seed; risco A do doc depende disso.
+- **Leitura de planilha** (`.xlsx/.xlsm`) — para o importador (F2).
+- **Portal externo do cliente** — auth por token separada do JWT interno.
 
 ---
 
 ## 1. Mapa de nomes — entidade → model / arquivo / endpoint / DTO
 
-Todo model segue o padrão `task`: campos `company` (ref, index) + `is_deleted` + `{ timestamps:true }`,
+Todo model segue o padrão `task`: `company` (ref, index) + `is_deleted` + `{ timestamps:true }`,
 interface `I<X> extends Document`, registrado em `models/index.ts`. Imports backend com extensão `.js`.
 
-| # | Entidade (visão) | Model | Arquivo | Prefixo REST | DTO (`@app/shared`) |
-|---|---|---|---|---|---|
-| 1 | Modalidade de projeto | `Modality` | `modality.ts` | `/api/modalities` | `ModalityDTO` |
-| 2 | Módulo CIGAM | `Module` | `module.ts` | `/api/modules` | `ModuleDTO` |
-| 3 | Subárea / Processo | `Subarea` | `subarea.ts` | `/api/subareas` | `SubareaDTO` |
-| 4 | Rotina ◆ | `Routine` | `routine.ts` | `/api/routines` | `RoutineDTO` |
-| 5 | Pergunta | `Question` | `question.ts` | `/api/questions` | `QuestionDTO` |
-| 6 | Questionário | `Questionnaire` | `questionnaire.ts` | `/api/questionnaires` | `QuestionnaireDTO` |
-| 7 | Oportunidade | `Opportunity` | `opportunity.ts` | `/api/opportunities` | `OpportunityDTO` |
-| 8 | Resposta ◆ | `Answer` | `answer.ts` | `/api/answers` | `AnswerDTO` |
-| 9 | Escopo de proposta | `ProposalScope` | `proposal-scope.ts` | `/api/proposal-scopes` | `ProposalScopeDTO` |
-| 10 | Projeto de implantação | `Project` | `project.ts` | `/api/projects` | `ProjectDTO` |
-| 11 | Atividade ◆ | `Activity` | `activity.ts` | `/api/activities` | `ActivityDTO` |
-| 12 | Checklist de parametrização | `Checklist` | `checklist.ts` | `/api/checklists` | `ChecklistDTO` |
-| 13 | Pendência / impedimento | `Blocker` | `blocker.ts` | `/api/blockers` | `BlockerDTO` |
-| 14 | Homologação | `Homologation` | `homologation.ts` | `/api/homologations` | `HomologationDTO` |
-| 15 | Manual operacional | `Manual` | `manual.ts` | `/api/manuals` | `ManualDTO` |
-| 16 | Base do agente de suporte | `SupportBase` | `support-base.ts` | `/api/support-bases` | `SupportBaseDTO` |
+| Fase | Entidade | Model | Prefixo REST | DTO (`@app/shared`) |
+|---|---|---|---|---|
+| F1 ✅ | Módulo CIGAM | `Module` | `/api/modules` | `ModuleDTO` |
+| F1 ✅ | Rotina ◆ | `Routine` | `/api/routines` | `RoutineDTO` |
+| F3 | Modalidade de projeto | `Modality` | `/api/modalities` | `ModalityDTO` |
+| F3 | Pergunta | `Question` | `/api/questions` | `QuestionDTO` |
+| F3 | Questionário | `Questionnaire` | `/api/questionnaires` | `QuestionnaireDTO` |
+| F4 | Template de proposta (premissas/não-escopo) | `ProposalTemplate` | `/api/proposal-templates` | `ProposalTemplateDTO` |
+| F4 | Multiplicador (opcional) | `Multiplier` | `/api/multipliers` | `MultiplierDTO` |
+| F4 | Config de preço (taxa-hora, %GP, incrementos) | `PricingConfig` | `/api/pricing-config` | `PricingConfigDTO` |
+| F5 | Oportunidade | `Opportunity` | `/api/opportunities` | `OpportunityDTO` |
+| F5 | Unidade/CNPJ do cliente | `ClientUnit` | `/api/client-units` | `ClientUnitDTO` |
+| F5 | Escopo de proposta (snapshot) | `ProposalScope` | `/api/proposal-scopes` | `ProposalScopeDTO` |
+| F6 | Resposta ◆ | `Answer` | `/api/answers` | `AnswerDTO` |
+| F7 | Projeto de implantação | `Project` | `/api/projects` | `ProjectDTO` |
+| F7 | Atividade ◆ | `Activity` | `/api/activities` | `ActivityDTO` |
+| F7 | Checklist de parametrização | `Checklist` | `/api/checklists` | `ChecklistDTO` |
+| F8 | Pendência / impedimento | `Blocker` | `/api/blockers` | `BlockerDTO` |
+| F8 | Homologação | `Homologation` | `/api/homologations` | `HomologationDTO` |
+| F9 | Manual operacional | `Manual` | `/api/manuals` | `ManualDTO` |
+| F9 | Base do agente de suporte | `SupportBase` | `/api/support-bases` | `SupportBaseDTO` |
 
 ◆ = campos do *flywheel* (horas reais × estimadas).
 
@@ -77,256 +99,286 @@ Filtros por pai e variações específicas anotados em cada fase.
 | # | Decisão | Resolução adotada |
 |---|---|---|
 | 1 | Multi-tenancy | Campo `company` compartilhado (padrão do scaffold). Fechada. |
-| 2 | Versionamento do banco de perguntas | `Questionnaire` versionado; `Answer` guarda `questionnaireVersion`. Migração de oportunidades em andamento: respostas ficam presas à versão de preenchimento. (F2) |
-| 3 | Auth do portal do cliente | Token expirável por oportunidade/projeto (não usuário guest). Definida em F6. |
-| 4 | Motor de precificação | **Tabela de multiplicadores editável** (CRUD), não regras fixas. Cada multiplicador explicável na UI. (F3) |
-| 5 | Flywheel | **Sugerido para aprovação do admin** — preço nunca muda sem humano. (F8) |
-| 6 | Sync manual → MaaxBot | Push manual controlado por versão publicada. (F7) |
-| 7 | Termo de aceite | Começar com confirmação por e-mail; integração ClickSign/DocuSign como evolução. (F6) |
-| 8 | Papéis | Manter `admin/member`; expandir enum `Role` para 5 perfis em F5/F6. |
-| 9 | Modelos de IA | SDK Anthropic com modelos Claude atuais (Opus 4.8 / Sonnet 4.6 / Haiku 4.5). Consultar referência `claude-api` ao implementar. Teto de custo por oportunidade (risco C). |
+| 2 | Versionamento do banco de perguntas | `Questionnaire` versionado; `Answer` guarda `questionnaireVersion`. (F3/F6) |
+| 3 | Auth do portal do cliente | Token expirável por projeto (não usuário guest). (F8) |
+| 4 | **Motor de precificação** | **Núcleo determinístico do `.xlsm`**: `Σ horas das rotinas × taxa-hora consultoria + GP(%) + incremento por CNPJ`. **Multiplicadores editáveis = camada OPCIONAL** por cima, cada parcela explicável na UI. (F4/F5) |
+| 5 | Flywheel automático | **Sugerido para aprovação do admin** — hora-base nunca muda sem humano. (F10) |
+| 6 | Sync manual → MaaxBot | Push manual controlado por versão publicada. (F9) |
+| 7 | Termo de aceite | Começar com confirmação por e-mail; ClickSign/DocuSign como evolução. (F8) |
+| 8 | Papéis | Manter `admin/member`; expandir `Role` para os papéis reais em F7/F8 (ver §7). |
+| 9 | Modelos de IA | SDK Anthropic, modelos Claude atuais (Opus 4.8 / Sonnet 4.6 / Haiku 4.5). Consultar `claude-api`. Teto de custo por oportunidade (risco C). |
+| 10 | **Proposta = snapshot** | Gerar proposta **congela** escopo, horas, preço e versão do template. Editar hora-base depois **não** altera propostas já geradas. (F5) |
+| 11 | **Multi-segmento** | Unidades de **ramos distintos exigem propostas separadas** (regra do `.xlsm`). O sistema bloqueia/avisa. (F5, risco D) |
 
 ---
 
-## 3. Infra transversal (introduzida sob demanda, não toda no começo)
+## 3. Infra transversal (introduzida sob demanda)
 
 | Infra | Quando | Onde encaixa |
 |---|---|---|
-| **Anthropic / agentes IA** | F4 | `apps/server/src/ai/` — um módulo por agente (entrevistador, precificador, redator, suporte). Cada agente = serviço com prompt e contexto isolados. Env `ANTHROPIC_API_KEY` (Zod em `config/env.ts`). |
-| **Upload de arquivos** | F3 | `@fastify/multipart` + storage (local em dev, S3 em prod). Util `utils/storage.ts`. Anexos referenciados por URL/chave nos models. |
-| **Geração de PDF** | F3 (proposta), F7 (manual) | Lib de PDF server-side. Service dedicado `services/pdf.service.ts`. |
-| **Portal externo** | F6 | Plugin `plugins/portal-auth.ts` validando token expirável; rotas `/api/portal/*` fora do `app.authenticate` interno. |
-| **Seed de horas-base** | antes do go-live de F3 | Script `apps/server/scripts/seed-hours.ts` com histórico real (risco A). É a 1ª exceção à regra "não há seed". |
+| **Leitura de planilha** | F2 | Lib de parsing `.xlsx/.xlsm` server-side. Script `apps/server/scripts/import-scope.ts`. |
+| **Anthropic / agentes IA** | F6 | `apps/server/src/ai/` — um módulo por agente. Env `ANTHROPIC_API_KEY` (Zod em `config/env.ts`). |
+| **Upload de arquivos** | F5 (anexos de Answer/Opportunity), F7 (evidências) | `@fastify/multipart` + storage (local em dev, S3 em prod). Util `utils/storage.ts`. |
+| **Geração de PDF** | F5 (proposta), F9 (manual) | Lib de PDF server-side. Service `services/pdf.service.ts`. |
+| **Portal externo** | F8 | Plugin `plugins/portal-auth.ts` (token expirável); rotas `/api/portal/*` fora do `app.authenticate`. |
+
+> **Seed de horas-base:** deixa de ser um script hardcoded — passa a ser o **importador do `.xlsm`**
+> (F2). É a 1ª exceção à regra "não há seed". Mitiga o risco A.
 
 ---
 
 ## 4. Fases
 
-### F1 — Catálogo (espinha) ✅
+### F1 — Catálogo dinâmico (espinha) ✅
 
-> **Concluída.** Models/services/rotas/DTOs/UI implementados e refletidos em `reference.md` +
-> `index.html` (#catalogo). Build verde; CRUD validado por smoke test (create/list filtrado/
-> update/soft delete). `update` não reparenta (omite o ref) nem altera `realHoursAccum`.
+> **Concluída.** `Módulo → Rotina` (dois níveis, espelha o `.xlsm`). `Subarea` removida.
+> Refletida em `reference.md` + `index.html` (#catalogo). Build verde.
 
-**Objetivo:** `Módulo → Subárea → Rotina`. Base de que pendem precificador, escopo e flywheel.
-CRUD puro, 100% no padrão `task`.
+**Objetivo:** cadastro **dinâmico** — o usuário cria o módulo, vincula rotinas, marca padrão/extra
+e **edita as horas** conforme a experiência real (flywheel manual).
 
 **Models**
-- `Module`: `company`(ref,idx) · `name` · `code` · `functionalArea` · `prereqs`(string[]) · `is_deleted` · ts
-- `Subarea`: `company`(ref,idx) · `module`(ref) · `name` · `order`(number) · `is_deleted` · ts
-- `Routine`: `company`(ref,idx) · `subarea`(ref) · `name` · `paramHours`(number) · `trainHours`(number) ·
-  `complexity`(enum `low|medium|high`) · `implNotes`(string) · `realHoursAccum`(number, ◆) · `is_deleted` · ts
+- `Module`: `company`(ref,idx) · `name` · `code` · `functionalArea` (= Tipo/Grupo) · `prereqs`(string[]) · `is_deleted` · ts
+- `Routine`: `company`(ref,idx) · `module`(ref,idx) · `code` · `name` · `scopeType`(`standard|extra`) ·
+  `hours`(number, editável) · `stage`(`levantamento|parametrizacao|treinamento|homologacao|limpeza|golive`) ·
+  `location`(`onsite|remote`) · `requiresUser`(bool) · `complexity`(`low|medium|high`) ·
+  `implNotes` · `realHoursAccum`(◆ flywheel automático F10) · `is_deleted` · ts
 
-**Service / regras**
-- create/list/get/update/remove escopados por `companyId`, `is_deleted:false`.
-- `update` descarta `company`/`_id`/`is_deleted`; `remove` = soft delete.
-- list de `Subarea` aceita `?moduleId`; list de `Routine` aceita `?subareaId`.
+**Endpoints:** CRUD para `/api/modules`, `/api/routines` (list de rotina aceita `?moduleId`).
+`update` descarta `company`/`_id`/`is_deleted`/`module`/`realHoursAccum`.
 
-**Endpoints:** CRUD padrão para `/api/modules`, `/api/subareas`, `/api/routines`.
-
-**Shared:** `ModuleDTO`, `SubareaDTO`, `RoutineDTO` + enum `Complexity`.
-
-**Frontend:** `services/{module,subarea,routine}.service.ts` → `hooks/use-{...}.ts` →
-`routes/catalog/` (orquestra) → `components/catalog/*` (≤150 linhas, tokens CSS, ConfirmDialog).
-Item "Catálogo" no menu. i18n pt-BR + en.
-
-**Infra nova:** nenhuma. **Depende de:** nada.
-
-**Done:** build verde; CRUD escopado por company; reference.md (+3 models, +15 endpoints) e index.html atualizados.
+**Shared:** `ModuleDTO`, `RoutineDTO` + enums `Complexity`, `ScopeType`, `ImplStage`, `WorkLocation`.
 
 ---
 
-### F2 — Base de conhecimento completa ⬜
+### F2 — Importador do `.xlsm` (seed real) ⬜
 
-**Objetivo:** `Modalidade`, `Pergunta`, `Questionário` (com versionamento). Fecha o domínio roxo.
+**Objetivo:** popular o catálogo com os **~67 módulos e ~1.317 rotinas reais** do `.xlsm`
+(horas, etapa, padrão/extra, local). Dá dados reais para validar F3–F6.
+
+**Entrega**
+- Script `apps/server/scripts/import-scope.ts`: lê o arquivo, mapeia cada aba de módulo →
+  `Module` + `Routine[]`, idempotente por `code` (re-rodar atualiza, não duplica).
+- Relatório de importação (criados/atualizados/ignorados) no stdout.
+- (Opcional) endpoint admin `POST /api/admin/import-scope` (upload do arquivo) — só `role: admin`.
+
+**Regras**
+- Escopado por `companyId` (a empresa que roda a importação).
+- Etapa/local/padrão-extra normalizados para os enums do F1.
+- Horas por rotina: usar a hora da etapa quando a rotina não tiver hora própria (decisão de mapeamento documentada no script).
+
+**Infra nova:** leitura de planilha. **Depende de:** F1.
+**Done:** catálogo populado a partir do `.xlsm`; build verde; doc sincronizada.
+
+---
+
+### F3 — Base de conhecimento (questionário) ⬜
+
+**Objetivo:** `Modalidade`, `Pergunta`, `Questionário` versionado — combustível da entrevista IA (F6).
 
 **Models**
-- `Modality`: `company`(ref,idx) · `name` · `description` · `modules`(ref[]) · `targetProfile`(string) · `baseHours`(number) · `is_deleted` · ts
-- `Question`: `company`(ref,idx) · `text` · `type`(enum `closed|consultative`) · `applicabilityTags`(string[]) ·
+- `Modality`: `company`(ref,idx) · `name` · `description` · `modules`(ref[]) · `targetProfile` · `is_deleted` · ts
+- `Question`: `company`(ref,idx) · `text` · `type`(`closed|consultative`) · `applicabilityTags`(string[]) ·
   `suggestedRoutine`(ref Routine) · `weight`(number) · `is_deleted` · ts
 - `Questionnaire`: `company`(ref,idx) · `name` · `version`(number) · `questions`(ref[]) ·
-  `profileFilter`(string) · `conditionalLogic`(mixed) · `published`(boolean) · `is_deleted` · ts
+  `profileFilter` · `conditionalLogic`(mixed) · `published`(bool) · `is_deleted` · ts
 
-**Service / regras**
-- Versionamento (decisão #2): publicar gera nova `version`; `Answer` (F3) referencia a versão vigente.
-- `Question.suggestedRoutine` liga o banco de perguntas ao catálogo (mapa pergunta → rotina).
+**Regras**
+- Publicar gera nova `version` (decisão #2); `Answer` (F6) referencia a versão vigente.
+- `Question.suggestedRoutine` liga pergunta → rotina do catálogo.
 
-**Endpoints:** CRUD padrão + `POST /api/questionnaires/:id/publish` (incrementa versão).
-
-**Shared:** `ModalityDTO`, `QuestionDTO`, `QuestionnaireDTO` + enums `QuestionType`.
-
-**Frontend:** telas de admin da base de conhecimento (`routes/knowledge/`). i18n nos dois locales.
-
-**Infra nova:** nenhuma. **Depende de:** F1 (refs a Module/Routine).
-
-**Done:** build verde; doc sincronizada.
+**Endpoints:** CRUD + `POST /api/questionnaires/:id/publish`.
+**Shared:** `ModalityDTO`, `QuestionDTO`, `QuestionnaireDTO` + enum `QuestionType`.
+**Frontend:** admin da base de conhecimento (`routes/knowledge/`).
+**Infra nova:** nenhuma. **Depende de:** F1.
 
 ---
 
-### F3 — CRM + Escopo + Precificador ⬜
+### F4 — Contexto comercial (templates + preço + dimensões) ⬜
 
-**Objetivo:** pipeline de oportunidades, captura de respostas com anexos e motor de preço explicável.
-Fecha a Fase 1 comercial do produto (sem IA ainda — IA entra em F4).
+**Objetivo:** os parâmetros que cercam toda proposta — blocos contratuais, config de preço,
+multiplicadores opcionais e as dimensões regime/segmento.
 
 **Models**
-- `Opportunity`: `company`(ref,idx) · `clientName` · `clientProfile` · `owner`(ref User) · `stage`(enum pipeline) · `history`(mixed[]) · `is_deleted` · ts
-- `Answer`: `company`(ref,idx) · `opportunity`(ref) · `question`(ref) · `questionnaireVersion`(number) ·
-  `value`(mixed) · `attachments`(string[]) · `capturedRules`(string) · `is_deleted` · ts (◆ sobrevive até F5)
-- `ProposalScope`: `company`(ref,idx) · `opportunity`(ref) · `routines`([{routine, hours}]) ·
-  `appliedMultipliers`(mixed[]) · `calculatedValue`(number) · `status`(enum) · `is_deleted` · ts
-- `Multiplier` (decisão #4, tabela editável): `company`(ref,idx) · `name` · `factor`(number) · `condition`(string) · `is_deleted` · ts
+- `ProposalTemplate`: `company`(ref,idx) · `kind`(`premissas|nao_escopo|cliente_padrao`) · `title` ·
+  `body`(string) · `version`(number) · `active`(bool) · `is_deleted` · ts
+- `PricingConfig` (1 por empresa): `company`(ref,idx) · `hourRateConsulting`(number) · `hourRateGP`(number) ·
+  `gpPercent`(number) · `unitIncrementFirst`(number, ex. 0.10) · `unitIncrementNext`(number, ex. 0.05) · ts
+- `Multiplier` (opcional, decisão #4): `company`(ref,idx) · `name` · `factor`(number) · `condition`(string) · `active`(bool) · `is_deleted` · ts
 
-**Service / regras**
-- **Precificador** (`services/pricing.service.ts`): soma horas-base por rotina × multiplicadores aplicáveis;
-  retorna decomposição explicável (cada parcela com origem). Server-side, determinístico.
-- `Opportunity.stage` controla transições do pipeline.
+**Shared:** DTOs acima + enums `TaxRegime`(`simples|presumido|real`), `Segment`(`industria|comercio|distribuidora|servicos`), `TemplateKind`.
 
-**Endpoints:** CRUD de opportunities/answers/proposal-scopes/multipliers +
-`POST /api/proposal-scopes/:id/recalculate` + `POST /api/proposal-scopes/:id/pdf` (gera proposta).
-
-**Shared:** DTOs + enums `PipelineStage`, `ScopeStatus`.
-
-**Frontend:** Kanban do pipeline, tela de escopo com decomposição de preço, geração/download de PDF.
-
-**Infra nova:** **upload de arquivos** (anexos de Answer) + **PDF** (proposta). Seed de horas-base antes do go-live.
-
-**Depende de:** F1, F2.
-
-**Done:** precificação explicável; doc sincronizada.
+**Frontend:** telas de admin (templates, config de preço, multiplicadores).
+**Infra nova:** nenhuma. **Depende de:** F1.
 
 ---
 
-### F4 — Entrevista IA ⬜
+### F5 — CRM + Escopo + Precificador + PDF ⬜  *(marco: substitui o Excel)*
+
+**Objetivo:** pipeline de oportunidade, montagem de escopo (seleção manual de módulos/rotinas),
+**motor de preço real** e geração da proposta em PDF. Replica fielmente o `.xlsm`, **sem IA**.
+
+**Models**
+- `Opportunity`: `company`(ref,idx) · `clientName` · `owner`(ref User) · `stage`(enum pipeline) · `history`(mixed[]) · `is_deleted` · ts
+- `ClientUnit`: `company`(ref,idx) · `opportunity`(ref) · `cnpj` · `ie` · `uf` · `segment`(`Segment`) · `taxRegime`(`TaxRegime`) · `is_deleted` · ts
+- `ProposalScope` (**snapshot**, decisão #10): `company`(ref,idx) · `opportunity`(ref) ·
+  `lines`([{routine, code, name, scopeType, hours}]) · `appliedMultipliers`(mixed[]) ·
+  `pricingSnapshot`({rates, gpPercent, unitIncrement, units}) · `templatesSnapshot`([{kind, version, body}]) ·
+  `totals`({consultingHours, gpHours, value}) · `status`(enum) · `version`(number) · `is_deleted` · ts
+
+**Regras / motor de preço** (`services/pricing.service.ts`, determinístico, server-side)
+1. Soma `hours` das rotinas selecionadas (padrão incluso; extras quando marcados).
+2. Aplica **incremento por unidade/CNPJ**: 1ª unidade adicional +`unitIncrementFirst`, demais +`unitIncrementNext` (sobre as horas).
+3. `valor consultoria = horas × hourRateConsulting`.
+4. `GP = gpPercent` sobre as horas/valor → `hourRateGP`.
+5. **Multiplicadores opcionais** aplicáveis por cima, cada um explicável.
+6. Retorna **decomposição** (cada parcela com origem) → UI explicável.
+- **Multi-segmento (decisão #11):** unidades de ramos distintos ⇒ o sistema exige propostas separadas (bloqueia/avisa).
+- Gerar proposta **congela** tudo em `ProposalScope` (snapshot).
+
+**Endpoints:** CRUD de opportunities/client-units/proposal-scopes +
+`POST /api/proposal-scopes/:id/recalculate` + `POST /api/proposal-scopes/:id/pdf`.
+
+**Frontend:** Kanban do pipeline · tela de montagem de escopo (seleção módulo/rotina, padrão/extra,
+unidades) · decomposição de preço · geração/download do PDF (com premissas/não-escopo).
+
+**Infra nova:** **upload** (anexos) + **PDF** (proposta). **Depende de:** F1, F2 (dados), F4 (templates/preço/multiplicadores).
+**Done:** proposta gerada igual ao Excel, com preço explicável e snapshot; doc sincronizada.
+
+---
+
+### F6 — Entrevista IA ⬜  *(fecha o MVP vendável)*
 
 **Objetivo:** agente entrevistador conduz o questionário em conversa natural; agente precificador
-monta o escopo em tempo real. Modo entrevista (custos ocultos) × modo escopo.
+monta/atualiza o escopo em tempo real sobre o motor do F5.
 
-**Backend:** `apps/server/src/ai/interviewer.ts` e `ai/pricer.ts` — serviços de agente com prompts e
-contexto isolados, lendo `Questionnaire`/`Routine`/`Multiplier`, gravando `Answer`/`ProposalScope`.
-Streaming via SSE. Detecção de contradições e sugestão proativa por perfil.
+**Models**
+- `Answer`: `company`(ref,idx) · `opportunity`(ref) · `question`(ref) · `questionnaireVersion`(number) ·
+  `value`(mixed) · `attachments`(string[]) · `capturedRules`(string) · `is_deleted` · ts
+
+**Backend:** `ai/interviewer.ts` e `ai/pricer.ts` — agentes com prompts/contexto isolados, lendo
+`Questionnaire`/`Routine`/`Multiplier`/`PricingConfig`, gravando `Answer`/`ProposalScope`. Streaming SSE.
+Detecção de contradições, sugestão proativa por perfil.
 
 **Endpoints:** `POST /api/interviews/:opportunityId/message` (SSE) · `GET /api/interviews/:opportunityId`.
-
-**Frontend:** tela-assinatura (chat + escopo em construção lateral), toggle de modo entrevista/escopo.
-
-**Infra nova:** **Anthropic** (`ANTHROPIC_API_KEY`, módulo `ai/`). Teto de custo por oportunidade (risco C);
-respostas fechadas não chamam LLM. Captura por voz + chips de resposta rápida (risco B).
-
-**Depende de:** F2 (questionário), F3 (Answer/ProposalScope/precificador).
-
-**Done:** entrevista funcional com custo medido; doc sincronizada.
+**Frontend:** tela-assinatura (chat + escopo em construção lateral), toggle modo entrevista/escopo.
+**Infra nova:** **Anthropic**. Teto de custo por oportunidade (risco C); respostas fechadas não chamam LLM.
+Captura por voz + chips (risco B). **Depende de:** F3 (questionário), F5 (escopo/preço).
+**Done:** entrevista funcional com custo medido. **MVP vendável = F1→F6.**
 
 ---
 
-### F5 — Projeto + execução ⬜
+### F7 — Projeto + execução ⬜
 
-**Objetivo:** projeto gerado do escopo aprovado, cronograma, checklist por rotina, apontamento de horas reais.
-**Primeira entrega vendável** (junto com F1–F4). Aqui expande-se `Role` (consultor, gerente).
+**Objetivo:** projeto gerado do escopo aprovado, cronograma (fases + equipe), checklist por rotina,
+apontamento de horas reais. Expande `Role` (ver §7).
 
 **Models**
-- `Project`: `company`(ref,idx) · `proposalScope`(ref) · `phases`(mixed[]) · `manager`(ref User) · `startDate` · `endDate` · `is_deleted` · ts
-- `Activity`: `company`(ref,idx) · `project`(ref) · `phase` · `assignee`(ref User) · `inScope`(boolean) ·
+- `Project`: `company`(ref,idx) · `proposalScope`(ref) · `phases`([{name, startDate, endDate, team:[{user, role}]}]) · `manager`(ref User) · `is_deleted` · ts
+- `Activity`: `company`(ref,idx) · `project`(ref) · `phase` · `assignee`(ref User) · `inScope`(bool) ·
   `estimatedHours`(number) · `realHours`(number, ◆) · `status`(enum) · `is_deleted` · ts
 - `Checklist`: `company`(ref,idx) · `routine`(ref) · `project`(ref) · `items`([{label, done, evidence}]) · `status`(enum) · `is_deleted` · ts
 
-**Service / regras**
-- Geração do `Project` a partir do `ProposalScope` aprovado (respostas/regras viajam da Fase 1).
+**Regras**
+- `POST /api/projects/from-scope/:scopeId` gera o projeto do escopo aprovado (snapshot viaja junto).
 - Apontamento de `realHours` alimenta o flywheel (◆).
-- Expansão do enum `Role` em `@app/shared` + `plugins/auth.ts` (decisão #8).
+- Expansão do enum `Role` (decisão #8, §7).
 
-**Endpoints:** CRUD + `POST /api/projects/from-scope/:scopeId` + apontamento de horas.
-
-**Frontend:** tela do consultor (execução), tela do gerente (controle RAG, desvio de horas).
-
-**Infra nova:** **upload de evidências** (checklist). **Depende de:** F3 (escopo aprovado).
-
-**Done:** ciclo de execução com horas reais; doc sincronizada.
+**Frontend:** tela do consultor (execução) · tela do gerente (RAG, desvio de horas) · cronograma.
+**Infra nova:** **upload de evidências**. **Depende de:** F5.
 
 ---
 
-### F6 — Portal + homologação ⬜
+### F8 — Portal + homologação ⬜
 
-**Objetivo:** acesso externo do cliente, pendências com prazo/bloqueio, homologação aprovar/reprovar,
-termo de aceite. Fecha o ciclo de evidências até o aceite.
+**Objetivo:** acesso externo do cliente, pendências com prazo/bloqueio, homologação, termo de aceite.
 
 **Models**
-- `Blocker`: `company`(ref,idx) · `activity`(ref) · `responsible`(string) · `dueDate` · `blocking`(boolean) · `status`(enum) · `is_deleted` · ts
-- `Homologation`: `company`(ref,idx) · `routine`(ref) · `project`(ref) · `validator`(string) ·
-  `approved`(boolean) · `comment`(string) · `evidence`(string) · `is_deleted` · ts
+- `Blocker`: `company`(ref,idx) · `activity`(ref) · `responsible` · `dueDate` · `blocking`(bool) · `status`(enum) · `is_deleted` · ts
+- `Homologation`: `company`(ref,idx) · `routine`(ref) · `project`(ref) · `validator` · `approved`(bool) · `comment` · `evidence` · `is_deleted` · ts
 
-**Service / regras**
-- Portal auth (decisão #3): token expirável por projeto. Termo de aceite (decisão #7): confirmação por e-mail,
-  sustentado pelas homologações registradas.
-
-**Endpoints:** CRUD interno + `/api/portal/*` (auth de portal): pendências do cliente, homologar, aceitar.
-
-**Frontend:** portal do cliente (rotas/perfil separado). Expansão de `Role` com `cliente`.
-
-**Infra nova:** **portal-auth** (`plugins/portal-auth.ts`) + e-mail. **Depende de:** F5.
-
-**Done:** aceite registrado; doc sincronizada.
+**Regras:** portal auth (decisão #3, token expirável por projeto). Termo de aceite (decisão #7, e-mail).
+**Endpoints:** CRUD interno + `/api/portal/*`. **Frontend:** portal do cliente (perfil `cliente`).
+**Infra nova:** **portal-auth** + e-mail. **Depende de:** F7.
 
 ---
 
-### F7 — Manual + agente de suporte ⬜
+### F9 — Manual + agente de suporte ⬜
 
-**Objetivo:** editor de manual com seções do escopo, redação assistida por IA, saídas HTML/PDF,
-publicação como base de um MaaxBot.
+**Objetivo:** editor de manual com seções do escopo, redação assistida por IA, HTML/PDF, base de MaaxBot.
 
 **Models**
-- `Manual`: `company`(ref,idx) · `project`(ref) · `sections`([{routine, content, prints}]) · `version`(number) · `published`(boolean) · `is_deleted` · ts
-- `SupportBase`: `company`(ref,idx) · `manual`(ref) · `faqs`(mixed[]) · `maaxbotLink`(string) · `synced`(boolean) · `is_deleted` · ts
+- `Manual`: `company`(ref,idx) · `project`(ref) · `sections`([{routine, content, prints}]) · `version`(number) · `published`(bool) · `is_deleted` · ts
+- `SupportBase`: `company`(ref,idx) · `manual`(ref) · `faqs`(mixed[]) · `maaxbotLink` · `synced`(bool) · `is_deleted` · ts
 
-**Service / regras**
-- Redator IA (`ai/writer.ts`) gera seções a partir de prints + regras capturadas.
-- Sync manual → MaaxBot (decisão #6): push manual por versão publicada. Indicador "manual desatualizado"
-  quando rotinas mudam após publicação (risco E).
-
+**Regras:** redator IA (`ai/writer.ts`). Sync manual → MaaxBot (decisão #6). Indicador "manual desatualizado" (risco E).
 **Endpoints:** CRUD + `POST /api/manuals/:id/publish` + `POST /api/support-bases/:id/sync`.
-
-**Frontend:** editor de manual, preview HTML/PDF, painel de publicação.
-
-**Infra nova:** **IA** (redator) + **PDF** (manual). **Depende de:** F4 (ai/), F5 (projeto).
-
-**Done:** manual publicável + bot alimentado; doc sincronizada.
+**Infra nova:** **IA** (redator) + **PDF** (manual). **Depende de:** F6 (ai/), F7 (projeto).
 
 ---
 
-### F8 — Flywheel + dashboards ⬜
+### F10 — Flywheel automático + dashboards ⬜
 
-**Objetivo:** recalibração das horas-base com dados reais (real × estimado por rotina),
-dashboard de saúde dos projetos, indicadores comerciais.
+**Objetivo:** recalibrar horas-base com dados reais (real × estimado por rotina), dashboards de saúde
+e indicadores comerciais.
 
-**Service / regras**
-- Agregação Mongo: `Routine.realHoursAccum` × estimado por rotina → desvio.
+**Regras**
+- Agregação Mongo: `Routine.realHoursAccum` × estimado → desvio.
 - Recalibração **sugerida para aprovação do admin** (decisão #5): nunca altera hora-base sozinho.
-- Dashboards: saúde RAG, desvio com sinal, KPIs (tempo de proposta, desvio, fora do escopo faturado,
-  tempo até aceite, resolução do agente).
+- Dashboards: saúde RAG, desvio com sinal, KPIs (tempo de proposta, desvio, fora do escopo faturado, tempo até aceite, resolução do agente).
 
 **Endpoints:** `GET /api/flywheel/suggestions` · `POST /api/flywheel/apply/:routineId` · `GET /api/dashboards/*`.
-
 **Frontend:** dashboards executivos; cartão "copiloto" sugerindo recalibração.
-
-**Infra nova:** nenhuma (agregação). **Depende de:** F5 (horas reais), F1 (Routine).
-
-**Done:** flywheel fechado com aprovação humana; doc sincronizada.
+**Infra nova:** nenhuma. **Depende de:** F7 (horas reais), F1 (Routine).
 
 ---
 
 ## 5. Sequenciamento e dependências
 
 ```
-F1 ─→ F2 ─→ F3 ─→ F4 ─┐
-                       ├─→ F5 ─→ F6
-                       │         └─→ (aceite)
-                       └─────────→ F7 ─→ F8
+F1 ✅ ─→ F2 ─→ F3 ─┐
+            └→ F4 ─┴→ F5 ─→ F6   (MVP vendável = F1→F6)
+                        │     └────────→ F9 ─→ (parte F10)
+                        └→ F7 ─→ F8
+                            └──→ F9
+                            └──→ F10
 ```
 
-- **MVP vendável = F1–F5** (base + comercial + entrevista IA + execução).
-- F6/F7/F8 = evolução sobre base em produção (portal, manual, flywheel).
+- **Marco interno (substitui o Excel) = F5** — já usável internamente, sem IA.
+- **MVP vendável = F1→F6** — inclui a entrevista IA (decisão do produto).
+- **F7–F10** = evolução sobre base em produção (execução, portal, manual, flywheel).
 - Cada fase respeita a ordem **backend → shared → frontend → registro em `app.ts`/`App.tsx` → doc**.
 
-## 6. Checklist por fase (colar antes de fechar cada uma)
+---
+
+## 6. Riscos
+
+| Risco | Descrição | Mitigação | Fase |
+|---|---|---|---|
+| **A** | Horas-base sem histórico real → estimativa ruim | Importar o `.xlsm` (F2) + flywheel (F10) | F2/F10 |
+| **B** | UX da entrevista (voz, chips de resposta rápida) | Captura por voz + chips; degradação graciosa | F6 |
+| **C** | Custo de LLM por oportunidade sem teto | Teto de custo; respostas fechadas não chamam LLM | F6 |
+| **D** | Multi-segmento gera proposta inconsistente | Regra "ramos distintos = propostas separadas" (decisão #11) | F5 |
+| **E** | Manual desatualizado quando a rotina muda após publicar | Indicador "manual desatualizado" por versão | F9 |
+
+---
+
+## 7. Glossário de papéis (expansão de `Role`, decisão #8)
+
+Hoje: `admin | member`. O `.xlsm` e a operação exigem papéis reais — expandir em F7/F8:
+
+| Papel | Sigla `.xlsm` | Onde atua |
+|---|---|---|
+| Administrador | — | configuração, catálogo, preço |
+| Gerente de Projeto | **GP** | controle RAG, cronograma, horas |
+| Líder Técnico | **LT** | condução técnica da implantação |
+| Analista de Negócio | **AN** | levantamento, definição |
+| Consultor / Técnico | Consultor/Técnico | execução, treinamento, apontamento |
+| Cliente | — | portal externo (F8) |
+
+---
+
+## 8. Checklist por fase (colar antes de fechar cada uma)
 
 - [ ] Models com `company` + `is_deleted` + timestamps; registrados em `models/index.ts`
 - [ ] Services escopados por `companyId`; soft delete; campos protegidos no update

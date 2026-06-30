@@ -149,19 +149,22 @@
       <p>Primeira fatia do <strong>CIGAM Scope Manager</strong> (roadmap completo em
         <code>docs/plano-implementacao.md</code>). É a <strong>base de conhecimento</strong>:
         a hierarquia de que pendem precificador, escopo e flywheel das fases seguintes.</p>
-      <pre><code>Módulo  ──&lt;  Subárea  ──&lt;  Rotina</code></pre>
+      <pre><code>Módulo  ──&lt;  Rotina</code></pre>
+      <p>Dois níveis, <strong>espelhando o arquivo de escopo CIGAM</strong> (<code>.xlsm</code>): cada
+        módulo agrupa rotinas, e a <strong>Rotina é um cadastro dinâmico</strong> — o usuário marca se é
+        <strong>padrão ou extra</strong> e <strong>edita as horas</strong> conforme a experiência real
+        (flywheel manual).</p>
       <table>
         <tr><th>Domínio</th><th>Papel</th><th>Campos-chave</th></tr>
-        <tr><td><code>Module</code></td><td>Módulo CIGAM</td><td>code, name, functionalArea, prereqs[]</td></tr>
-        <tr><td><code>Subarea</code></td><td>Processo dentro de um módulo</td><td>module (ref), code, name, order</td></tr>
-        <tr><td><code>Routine</code></td><td>Rotina parametrizável</td><td>subarea (ref), code, name, paramHours, trainHours, complexity, <em>realHoursAccum</em></td></tr>
+        <tr><td><code>Module</code></td><td>Módulo CIGAM</td><td>code, name, functionalArea (= Tipo/Grupo), prereqs[]</td></tr>
+        <tr><td><code>Routine</code></td><td>Rotina (unidade de escopo)</td><td>module (ref), code, name, scopeType (padrão/extra), hours (editável), stage, location, requiresUser, complexity, <em>realHoursAccum</em></td></tr>
       </table>
-      <p>Três CRUDs escopados por empresa, espelhando o domínio <code>Task</code>. No frontend,
-        a tela <strong>Catálogo</strong> faz <em>drill-down</em>: módulos → subáreas → rotinas
+      <p>Dois CRUDs escopados por empresa, espelhando o domínio <code>Task</code>. No frontend,
+        a tela <strong>Catálogo</strong> faz <em>drill-down</em>: módulos → rotinas do módulo
         (<code>routes/catalog/</code>, componentes em <code>components/catalog/</code>).</p>
-      <p class="note"><code>realHoursAccum</code> (◆) alimenta o <strong>flywheel</strong> (real ×
-        estimado) na fase F8 — por isso não é alterável via PATCH; nasce em 0 e só muda pelo
-        fluxo de apontamento de horas reais.</p>
+      <p class="note"><code>hours</code> é editável (precificação dinâmica). Já <code>realHoursAccum</code>
+        (◆) alimenta o <strong>flywheel automático</strong> (real × estimado) na fase F8 — por isso não é
+        alterável via PATCH; nasce em 0 e só muda pelo fluxo de apontamento de horas reais.</p>
     </section>
 
     <section id="estender">

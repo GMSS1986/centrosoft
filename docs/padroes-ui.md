@@ -28,8 +28,7 @@ que substitui a lista) — não popup, não painel lateral. Aplica-se a **todas 
 - `components/catalog/catalog-modal.tsx` removido.
 - Rotas de formulário (página inteira), registradas em `App.tsx`:
   - `/catalog/modules/new` · `/catalog/modules/:id/edit`
-  - `/catalog/modules/:moduleId/subareas/new` · `/catalog/subareas/:id/edit`
-  - `/catalog/subareas/:subareaId/routines/new` · `/catalog/routines/:id/edit`
+  - `/catalog/modules/:moduleId` (drill-down) · `/catalog/modules/:moduleId/routines/new` · `/catalog/routines/:id/edit`
   - `/sectors/new` · `/sectors/:id/edit` (tela-referência do padrão shared)
 - Cards/headers **navegam** para essas rotas (sem estado `editing`). Cancelar/salvar volta à lista.
 
@@ -41,10 +40,10 @@ que substitui a lista) — não popup, não painel lateral. Aplica-se a **todas 
 **1º campo** do formulário (antes do nome).
 
 **Como ficou:**
-- **Models:** `code` required em `module.ts`, `subarea.ts`, `routine.ts`. Índice composto
-  `{ company, code }` único, parcial em `is_deleted: false`, nos três.
+- **Models:** `code` required em `module.ts`, `routine.ts`. Índice composto
+  `{ company, code }` único, parcial em `is_deleted: false`, nos dois.
 - **Services:** violação do índice único é traduzida para **409** via `utils/mongo-errors.ts`.
-- **Forms:** `code` como 1º campo em `ModuleForm`/`SubareaForm`/`RoutineForm`.
+- **Forms:** `code` como 1º campo em `ModuleForm`/`RoutineForm`.
 - **Shared/reference.md:** DTOs e tabela de models atualizados.
 
 ---

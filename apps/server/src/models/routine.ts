@@ -1,13 +1,16 @@
 import mongoose, { Schema, type Document, type Types } from 'mongoose';
-import type { Complexity } from '@app/shared';
+import type { Complexity, ScopeType, ImplStage, WorkLocation } from '@app/shared';
 
 export interface IRoutine extends Document {
   company: Types.ObjectId; // multi-tenancy: toda query é escopada por company
-  subarea: Types.ObjectId; // rotina pertence a uma subárea
+  module: Types.ObjectId; // rotina pertence a um módulo (catálogo de 2 níveis)
   code: string;
   name: string;
-  paramHours: number; // horas de parametrização
-  trainHours: number; // horas de treinamento
+  scopeType: ScopeType; // padrão (entra na base) ou extra (adicional)
+  hours: number; // horas estimadas — editável conforme a experiência real
+  stage: ImplStage; // etapa da metodologia em que a rotina é entregue
+  location: WorkLocation; // onsite (Cliente) ou remote (Online)
+  requiresUser: boolean; // exige participação do usuário?
   complexity: Complexity;
   implNotes: string; // notas de implantação
   realHoursAccum: number; // ◆ flywheel: horas reais acumuladas (alimentado na Fase 5/F8)
@@ -19,11 +22,18 @@ export interface IRoutine extends Document {
 const routineSchema = new Schema<IRoutine>(
   {
     company: { type: Schema.Types.ObjectId, ref: 'Company', required: true, index: true },
-    subarea: { type: Schema.Types.ObjectId, ref: 'Subarea', required: true, index: true },
+    module: { type: Schema.Types.ObjectId, ref: 'Module', required: true, index: true },
     code: { type: String, required: true },
     name: { type: String, required: true },
-    paramHours: { type: Number, default: 0 },
-    trainHours: { type: Number, default: 0 },
+    scopeType: { type: String, enum: ['standard', 'extra'], default: 'standard' },
+    hours: { type: Number, default: 0 },
+    stage: {
+      type: String,
+      enum: ['levantamento', 'parametrizacao', 'treinamento', 'homologacao', 'limpeza', 'golive'],
+      default: 'parametrizacao',
+    },
+    location: { type: String, enum: ['onsite', 'remote'], default: 'remote' },
+    requiresUser: { type: Boolean, default: false },
     complexity: { type: String, enum: ['low', 'medium', 'high'], default: 'medium' },
     implNotes: { type: String, default: '' },
     realHoursAccum: { type: Number, default: 0 },

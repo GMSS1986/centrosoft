@@ -10,9 +10,7 @@ import { TasksPage } from './routes/tasks/index';
 import { TaskDetailPage } from './routes/tasks/detail';
 import { ModulesPage } from './routes/catalog/index';
 import { ModuleDetailPage } from './routes/catalog/module-detail';
-import { SubareaDetailPage } from './routes/catalog/subarea-detail';
 import { ModuleFormPage } from './routes/catalog/module-form-page';
-import { SubareaFormPage } from './routes/catalog/subarea-form-page';
 import { RoutineFormPage } from './routes/catalog/routine-form-page';
 import { SectorsPage } from './routes/sectors/index';
 import { SectorFormPage } from './routes/sectors/form';
@@ -45,10 +43,7 @@ export default function App() {
               <Route path="/catalog/modules/new" element={<ModuleFormPage />} />
               <Route path="/catalog/modules/:id/edit" element={<ModuleFormPage />} />
               <Route path="/catalog/modules/:moduleId" element={<ModuleDetailPage />} />
-              <Route path="/catalog/modules/:moduleId/subareas/new" element={<SubareaFormPage />} />
-              <Route path="/catalog/subareas/:subareaId" element={<SubareaDetailPage />} />
-              <Route path="/catalog/subareas/:id/edit" element={<SubareaFormPage />} />
-              <Route path="/catalog/subareas/:subareaId/routines/new" element={<RoutineFormPage />} />
+              <Route path="/catalog/modules/:moduleId/routines/new" element={<RoutineFormPage />} />
               <Route path="/catalog/routines/:id/edit" element={<RoutineFormPage />} />
             </Route>
             <Route path="*" element={<Navigate to="/dashboard" replace />} />

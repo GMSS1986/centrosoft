@@ -8,6 +8,15 @@ export type TaskPriority = 'low' | 'medium' | 'high';
 
 // F1 — Catálogo (base de conhecimento)
 export type Complexity = 'low' | 'medium' | 'high';
+export type ScopeType = 'standard' | 'extra'; // padrão (na base) vs extra (adicional)
+export type ImplStage =
+  | 'levantamento'
+  | 'parametrizacao'
+  | 'treinamento'
+  | 'homologacao'
+  | 'limpeza'
+  | 'golive';
+export type WorkLocation = 'onsite' | 'remote'; // onsite = Cliente · remote = Online
 
 export interface AuthUser {
   userId: string;
@@ -44,26 +53,15 @@ export interface LoginResponse {
   user: UserDTO;
 }
 
-// F1 — Catálogo (base de conhecimento): Módulo → Subárea → Rotina
+// F1 — Catálogo (base de conhecimento): Módulo → Rotina (dois níveis, espelha o escopo CIGAM)
 
 export interface ModuleDTO {
   _id: string;
   company: string;
   name: string;
   code: string;
-  functionalArea: string;
+  functionalArea: string; // Tipo/Grupo do módulo (Fiscal\Contábil, Adm, PCP, RH...)
   prereqs: string[];
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface SubareaDTO {
-  _id: string;
-  company: string;
-  module: string;
-  code: string;
-  name: string;
-  order: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -71,11 +69,14 @@ export interface SubareaDTO {
 export interface RoutineDTO {
   _id: string;
   company: string;
-  subarea: string;
+  module: string;
   code: string;
   name: string;
-  paramHours: number;
-  trainHours: number;
+  scopeType: ScopeType;
+  hours: number; // editável conforme a experiência real
+  stage: ImplStage;
+  location: WorkLocation;
+  requiresUser: boolean;
   complexity: Complexity;
   implNotes: string;
   realHoursAccum: number;
