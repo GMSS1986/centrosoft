@@ -1,6 +1,7 @@
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { ListTree } from 'lucide-react';
 import { useModule, useCreateModule, useUpdateModule } from '@/hooks/use-modules';
 import { ModuleForm } from '@/components/catalog/module-form';
 import { FormPageHeader } from '@/components/shared/form-page-header';
@@ -29,6 +30,11 @@ export function ModuleFormPage() {
         title={isEdit ? t('catalog.editModule') : t('catalog.newModule')}
         backLabel={t('common.back')}
         onBack={() => navigate(back)}
+        action={
+          isEdit
+            ? { label: t('catalog.viewRoutines'), icon: ListTree, onClick: () => navigate(`/catalog/modules/${id}`) }
+            : undefined
+        }
       />
       <ModuleForm
         initial={isEdit ? mod : undefined}

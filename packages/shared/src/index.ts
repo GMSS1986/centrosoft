@@ -16,7 +16,7 @@ export type ImplStage =
   | 'homologacao'
   | 'limpeza'
   | 'golive';
-export type WorkLocation = 'onsite' | 'remote'; // onsite = Cliente · remote = Online
+export type WorkLocation = 'onsite' | 'remote' | 'both'; // onsite = Cliente · remote = Online · both = qualquer formato
 
 export interface AuthUser {
   userId: string;
@@ -77,6 +77,7 @@ export interface RoutineDTO {
   stage: ImplStage;
   location: WorkLocation;
   requiresUser: boolean;
+  clientResponsible: boolean; // execução é responsabilidade do cliente (para filtrar atividades do cliente)
   complexity: Complexity;
   implNotes: string;
   realHoursAccum: number;

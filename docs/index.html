@@ -157,7 +157,7 @@
       <table>
         <tr><th>Domínio</th><th>Papel</th><th>Campos-chave</th></tr>
         <tr><td><code>Module</code></td><td>Módulo CIGAM</td><td>code, name, functionalArea (= Tipo/Grupo), prereqs[]</td></tr>
-        <tr><td><code>Routine</code></td><td>Rotina (unidade de escopo)</td><td>module (ref), code, name, scopeType (padrão/extra), hours (editável), stage, location, requiresUser, complexity, <em>realHoursAccum</em></td></tr>
+        <tr><td><code>Routine</code></td><td>Rotina (unidade de escopo)</td><td>module (ref), code, name, scopeType (padrão/extra), hours (editável), stage, location (onsite/remote/both), requiresUser, clientResponsible, complexity, <em>realHoursAccum</em></td></tr>
       </table>
       <p>Dois CRUDs escopados por empresa, espelhando o domínio <code>Task</code>. No frontend,
         a tela <strong>Catálogo</strong> faz <em>drill-down</em>: módulos → rotinas do módulo

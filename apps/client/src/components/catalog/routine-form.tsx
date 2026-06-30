@@ -25,6 +25,7 @@ export function RoutineForm({ moduleId, initial, isPending, onSubmit, onCancel }
   const [stage, setStage] = useState<ImplStage>(initial?.stage ?? 'parametrizacao');
   const [location, setLocation] = useState<WorkLocation>(initial?.location ?? 'remote');
   const [requiresUser, setRequiresUser] = useState(initial?.requiresUser ?? false);
+  const [clientResponsible, setClientResponsible] = useState(initial?.clientResponsible ?? false);
   const [complexity, setComplexity] = useState<Complexity>(initial?.complexity ?? 'medium');
   const [implNotes, setImplNotes] = useState(initial?.implNotes ?? '');
 
@@ -41,6 +42,7 @@ export function RoutineForm({ moduleId, initial, isPending, onSubmit, onCancel }
           stage,
           location,
           requiresUser,
+          clientResponsible,
           complexity,
           implNotes,
         });
@@ -78,6 +80,7 @@ export function RoutineForm({ moduleId, initial, isPending, onSubmit, onCancel }
           options={[
             { value: 'onsite', label: t('catalog.locationOnsite') },
             { value: 'remote', label: t('catalog.locationRemote') },
+            { value: 'both', label: t('catalog.locationBoth') },
           ]}
         />
         <SelectField
@@ -95,6 +98,12 @@ export function RoutineForm({ moduleId, initial, isPending, onSubmit, onCancel }
           checked={requiresUser}
           onChange={setRequiresUser}
           description={t('catalog.requiresUserHint')}
+        />
+        <Toggle
+          label={t('catalog.clientResponsible')}
+          checked={clientResponsible}
+          onChange={setClientResponsible}
+          description={t('catalog.clientResponsibleHint')}
         />
         <div className="md:col-span-2">
           <TextareaField

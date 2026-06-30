@@ -35,7 +35,16 @@ export function ModuleDetailPage() {
 
   const columns: Column<RoutineDTO>[] = [
     { key: 'code', label: t('catalog.code'), render: (r) => <span className="font-mono text-[0.8125rem] text-[var(--text-muted)]">{r.code}</span> },
-    { key: 'name', label: t('catalog.name'), render: (r) => <span className="font-medium text-[var(--text-primary)]">{r.name}</span> },
+    { key: 'name', label: t('catalog.name'), render: (r) => (
+      <span className="flex items-center gap-2">
+        <span className="font-medium text-[var(--text-primary)]">{r.name}</span>
+        {r.clientResponsible && (
+          <span className="rounded-full bg-[var(--accent-light)] px-2 py-0.5 text-[0.6875rem] font-semibold text-[var(--accent)]">
+            {t('catalog.clientBadge')}
+          </span>
+        )}
+      </span>
+    ) },
     { key: 'scopeType', label: t('catalog.scopeType'), align: 'center', render: (r) => (
       <span className={`rounded-full px-2 py-0.5 text-[0.75rem] font-medium ${r.scopeType === 'extra' ? 'bg-[var(--accent-light)] text-[var(--accent)]' : 'text-[var(--text-muted)]'}`}>
         {t(`catalog.scope${r.scopeType === 'extra' ? 'Extra' : 'Standard'}`)}

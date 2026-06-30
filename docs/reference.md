@@ -65,7 +65,7 @@ Validadas com Zod em `apps/server/src/config/env.ts` — processo aborta se inv�
 | `User` | `name`, `email` (unique), `passwordHash` (select:false), `role` (admin/member), `company` (ref, index) |
 | `Task` | `company` (ref, index), `title`, `description`, `status` (todo/doing/done), `priority` (low/medium/high), `is_deleted` |
 | `Module` | `company` (ref, index), `name`, `code`, `functionalArea` (= Tipo/Grupo: Fiscal\Contábil, Adm, PCP, RH…), `prereqs` (string[]), `is_deleted` |
-| `Routine` | `company` (ref, index), `module` (ref, index), `code`, `name`, `scopeType` (standard/extra), `hours` (editável), `stage` (levantamento/parametrizacao/treinamento/homologacao/limpeza/golive), `location` (onsite/remote), `requiresUser` (bool), `complexity` (low/medium/high), `implNotes`, `realHoursAccum` (◆ flywheel), `is_deleted` |
+| `Routine` | `company` (ref, index), `module` (ref, index), `code`, `name`, `scopeType` (standard/extra), `hours` (editável), `stage` (levantamento/parametrizacao/treinamento/homologacao/limpeza/golive), `location` (onsite/remote/both), `requiresUser` (bool), `clientResponsible` (bool — execução é do cliente), `complexity` (low/medium/high), `implNotes`, `realHoursAccum` (◆ flywheel), `is_deleted` |
 
 > **`code` (catálogo):** obrigatório e **único por empresa** nos dois models — índice composto
 > `{ company, code }` único, parcial em `is_deleted: false`. Violação → o service traduz para erro
@@ -73,7 +73,8 @@ Validadas com Zod em `apps/server/src/config/env.ts` — processo aborta se inv�
 
 > **F1 — Catálogo (base de conhecimento):** `Module → Routine` (dois níveis, espelha o arquivo de
 > escopo CIGAM). A `Routine` é o cadastro dinâmico: `scopeType` (padrão/extra) + `hours` editável
-> (ajustável conforme a experiência real) + `stage`/`location`/`requiresUser`. `realHoursAccum` é
+> (ajustável conforme a experiência real) + `stage`/`location` (onsite/remote/**both**)/`requiresUser`/
+> `clientResponsible` (marca rotinas executadas pelo cliente — base do futuro filtro de atividades do cliente). `realHoursAccum` é
 > reservado ao flywheel automático (F8) — não muda via PATCH. Roadmap em `plano-implementacao.md`.
 
 Tipos compartilhados (DTOs/enums) em `packages/shared/src/index.ts`.

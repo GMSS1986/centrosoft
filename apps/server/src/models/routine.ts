@@ -9,8 +9,9 @@ export interface IRoutine extends Document {
   scopeType: ScopeType; // padrão (entra na base) ou extra (adicional)
   hours: number; // horas estimadas — editável conforme a experiência real
   stage: ImplStage; // etapa da metodologia em que a rotina é entregue
-  location: WorkLocation; // onsite (Cliente) ou remote (Online)
+  location: WorkLocation; // onsite (Cliente) · remote (Online) · both (qualquer formato)
   requiresUser: boolean; // exige participação do usuário?
+  clientResponsible: boolean; // execução é responsabilidade do cliente
   complexity: Complexity;
   implNotes: string; // notas de implantação
   realHoursAccum: number; // ◆ flywheel: horas reais acumuladas (alimentado na Fase 5/F8)
@@ -32,8 +33,9 @@ const routineSchema = new Schema<IRoutine>(
       enum: ['levantamento', 'parametrizacao', 'treinamento', 'homologacao', 'limpeza', 'golive'],
       default: 'parametrizacao',
     },
-    location: { type: String, enum: ['onsite', 'remote'], default: 'remote' },
+    location: { type: String, enum: ['onsite', 'remote', 'both'], default: 'remote' },
     requiresUser: { type: Boolean, default: false },
+    clientResponsible: { type: Boolean, default: false },
     complexity: { type: String, enum: ['low', 'medium', 'high'], default: 'medium' },
     implNotes: { type: String, default: '' },
     realHoursAccum: { type: Number, default: 0 },

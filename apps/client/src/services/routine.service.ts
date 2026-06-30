@@ -10,6 +10,7 @@ export interface RoutineInput {
   stage?: ImplStage;
   location?: WorkLocation;
   requiresUser?: boolean;
+  clientResponsible?: boolean;
   complexity?: Complexity;
   implNotes?: string;
 }

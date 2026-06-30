@@ -14,6 +14,7 @@ interface CreateRoutineInput {
   stage?: ImplStage;
   location?: WorkLocation;
   requiresUser?: boolean;
+  clientResponsible?: boolean;
   complexity?: Complexity;
   implNotes?: string;
 }
@@ -36,6 +37,7 @@ export const routineService = {
         stage: input.stage ?? 'parametrizacao',
         location: input.location ?? 'remote',
         requiresUser: input.requiresUser ?? false,
+        clientResponsible: input.clientResponsible ?? false,
         complexity: input.complexity ?? 'medium',
         implNotes: input.implNotes ?? '',
       });

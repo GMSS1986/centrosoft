@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ArrowUpDown, Pencil, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, ListTree, Pencil, Trash2 } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 
 export interface Column<T> {
@@ -20,6 +20,10 @@ interface DataTableProps<T> {
   getRowId: (row: T) => string;
   initialSortKey?: string;
   initialSortDir?: SortDir;
+  /** Ação de "abrir/ver filhos" (ex.: rotinas de um módulo). Ícone à esquerda das demais. */
+  onView?: (row: T) => void;
+  /** Tooltip do botão de `onView`. */
+  viewTitle?: string;
   onEdit?: (row: T) => void;
   onDelete?: (row: T) => void;
   actionsLabel: string;
@@ -43,11 +47,13 @@ export function DataTable<T>({
   getRowId,
   initialSortKey,
   initialSortDir = 'asc',
+  onView,
+  viewTitle,
   onEdit,
   onDelete,
   actionsLabel,
 }: DataTableProps<T>) {
-  const hasActions = !!onEdit || !!onDelete;
+  const hasActions = !!onView || !!onEdit || !!onDelete;
   const [sort, setSort] = useState<{ key: string; dir: SortDir } | null>(
     initialSortKey ? { key: initialSortKey, dir: initialSortDir } : null,
   );
@@ -126,6 +132,15 @@ export function DataTable<T>({
               {hasActions && (
                 <td className="px-5 py-4">
                   <div className="flex items-center justify-end gap-1">
+                    {onView && (
+                      <button
+                        onClick={() => onView(row)}
+                        title={viewTitle}
+                        className="rounded-[6px] p-1.5 text-[var(--accent)] hover:bg-[var(--surface-light)]"
+                      >
+                        <ListTree className="h-4 w-4" />
+                      </button>
+                    )}
                     {onEdit && (
                       <button
                         onClick={() => onEdit(row)}

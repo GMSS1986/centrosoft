@@ -62,6 +62,8 @@ export function ModulesPage() {
           getRowId={(r) => r._id}
           initialSortKey="code"
           actionsLabel={t('catalog.actions')}
+          onView={(r) => navigate(`/catalog/modules/${r._id}`)}
+          viewTitle={t('catalog.viewRoutines')}
           onEdit={(r) => navigate(`/catalog/modules/${r._id}/edit`)}
           onDelete={(r) => setDeleteTarget(r._id)}
         />

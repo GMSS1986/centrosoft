@@ -64,6 +64,11 @@ logo da sidebar (`LogoSlot`) é placeholder reservado para a logo definitiva.
 **Controles de form:** `Field` (input), `SelectField` (select), `TextareaField` (textarea) — todos
 no mesmo visual outlined — e `Toggle`. Carregamento via `Spinner`. Drill-down: `PageHeader` aceita `back`.
 
+**Drill-down explícito (pai → filhos):** quando uma linha leva a uma sub-lista (ex.: Módulo → Rotinas),
+o `DataTable` expõe `onView` (+`viewTitle`) — ícone `ListTree` antes de editar/excluir — e o
+`FormPageHeader` aceita `action` (botão à direita, ex.: "Ver rotinas" na edição do módulo). Assim o
+acesso aos filhos não depende só do nome clicável.
+
 **Nota:** o Catálogo (`components/catalog/`) já foi **migrado** para a biblioteca — listas em
 `PageHeader`+`FilterBar`+`DataTable`, forms em `Field`/`SelectField`/`TextareaField`+`FormFooter`.
 

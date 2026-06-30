@@ -9,8 +9,9 @@ const createRoutineSchema = z.object({
   scopeType: z.enum(['standard', 'extra']).optional(),
   hours: z.number().optional(),
   stage: z.enum(['levantamento', 'parametrizacao', 'treinamento', 'homologacao', 'limpeza', 'golive']).optional(),
-  location: z.enum(['onsite', 'remote']).optional(),
+  location: z.enum(['onsite', 'remote', 'both']).optional(),
   requiresUser: z.boolean().optional(),
+  clientResponsible: z.boolean().optional(),
   complexity: z.enum(['low', 'medium', 'high']).optional(),
   implNotes: z.string().optional(),
 });
