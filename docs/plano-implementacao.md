@@ -204,7 +204,14 @@ e **edita as horas** conforme a experiência real (flywheel manual).
 
 ---
 
-### F4 — Contexto comercial (templates + preço + dimensões) ⬜
+### F4 — Contexto comercial (templates + preço + dimensões) ✅
+
+> **Concluída (jul/2026).** `ProposalTemplate` · `PricingConfig` (singleton) · `Multiplier`.
+> **Finalizar** trava o template como versão imutável e o torna o `active` do seu `kind`. `PricingConfig`
+> semeado com os valores reais do `.xlsm` (`PRICING_DEFAULTS`: hora R$199,20 · %GP 20% · incrementos
+> 10%/5%), com tela de parâmetros. Enums `TemplateKind`/`TaxRegime`/`Segment` declarados em `@app/shared`
+> (filtro regime×segmento fica na F5). Front em `routes/commercial/` (hub + 3 telas). Refletida em
+> `reference.md` + `index.html`. Build verde.
 
 **Objetivo:** os parâmetros que cercam toda proposta — blocos contratuais, config de preço,
 multiplicadores opcionais e as dimensões regime/segmento.
@@ -347,7 +354,7 @@ e indicadores comerciais.
 
 ```
 F1 ✅ ─→ F2 ✅ ─→ F3 ✅ ─┐
-            └→ F4 ─┴→ F5 ─→ F6   (MVP vendável = F1→F6)
+            └→ F4 ✅┴→ F5 ─→ F6   (MVP vendável = F1→F6)
                         │     └────────→ F9 ─→ (parte F10)
                         └→ F7 ─→ F8
                             └──→ F9

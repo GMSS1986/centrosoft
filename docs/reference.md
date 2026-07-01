@@ -10,7 +10,7 @@
 | `reference.md` (este) | FATOS densos do estado **atual**: endpoints, models, env, quirks |
 | `index.html` | Narrativa para humanos (arquitetura, fluxos) — abrir no navegador |
 | `padroes-ui.md` | Decisões de UI/UX acordadas (P1–P3); regra inegociável é promovida ao `CLAUDE.md` |
-| `plano-implementacao.md` | Roadmap das 10 fases do CIGAM Scope Manager (estado **planejado**; F1, F2 e F3 implementadas) |
+| `plano-implementacao.md` | Roadmap das 10 fases do CIGAM Scope Manager (estado **planejado**; F1, F2, F3 e F4 implementadas) |
 | `scope-manager-visao.html` | Visão do produto (CIGAM Scope Manager) — abrir no navegador |
 | `assets/` | Imagens de referência (telas-padrão, menu, logo) usadas pelos docs |
 
@@ -59,6 +59,10 @@ Validadas com Zod em `apps/server/src/config/env.ts` — processo aborta se inv�
 | GET · POST · GET · PATCH · DELETE | `/questions` · `/questions/:id` | sim | `questionService.*` (list aceita `?type=`; DELETE = soft) |
 | GET · POST · GET · PATCH · DELETE | `/questionnaires` · `/questionnaires/:id` | sim | `questionnaireService.*` (PATCH só em rascunho; publicado é imutável → 409; DELETE = soft) |
 | POST | `/questionnaires/:id/publish` | sim | `questionnaireService.publish` (congela versão imutável) |
+| GET · POST · GET · PATCH · DELETE | `/proposal-templates` · `/proposal-templates/:id` | sim | `proposalTemplateService.*` (list aceita `?kind=`; PATCH só em rascunho, final é imutável → 409, `$inc version`; DELETE = soft) |
+| POST | `/proposal-templates/:id/finalize` | sim | `proposalTemplateService.finalize` (trava versão + torna vigente do kind) |
+| GET · PUT | `/pricing-config` | sim | `pricingConfigService.*` (singleton por empresa; GET faz upsert com defaults do .xlsm) |
+| GET · POST · GET · PATCH · DELETE | `/multipliers` · `/multipliers/:id` | sim | `multiplierService.*` (DELETE = soft) |
 | GET | `/health` | não | — |
 
 ## Models (MongoDB)
@@ -83,6 +87,19 @@ Validadas com Zod em `apps/server/src/config/env.ts` — processo aborta se inv�
 > **congela uma versão imutável** (`status=published`, `version`+1) com `questionsSnapshot` — o rascunho
 > (`status=draft`, version 0) segue editável; versões publicadas rejeitam PATCH (409). `suggestedRoutine`
 > liga pergunta → rotina do catálogo. UI em `routes/knowledge/` (hub + 3 admins).
+
+| `ProposalTemplate` (F4) | `company` (ref, index), `kind` (premissas/nao_escopo/cliente_padrao, index), `title`, `body`, `version` (+1 a cada save), `active` (vigente do kind), `final` (travado/imutável), `is_deleted` |
+| `PricingConfig` (F4) | `company` (ref, **unique**), `hourRateConsulting`, `hourRateGP`, `gpPercent` (fração), `unitIncrementFirst` (fração), `unitIncrementNext` (fração) — singleton por empresa |
+| `Multiplier` (F4) | `company` (ref, index), `name`, `factor`, `condition` (texto livre), `active`, `is_deleted` |
+
+> **F4 — Contexto comercial:** `ProposalTemplate` (textos contratuais versionados; **Finalizar**
+> trava a versão como imutável e a torna a `active` do seu `kind`, desativando as outras — para mudar,
+> cria-se novo template), `PricingConfig` (singleton do **motor de preço**, semeado com os valores reais
+> do `.xlsm`: hora R$199,20 · %GP 20% · incrementos CNPJ 10%/5% em `PRICING_DEFAULTS`; GET faz
+> upsert-on-read) e `Multiplier` (camada opcional sobre o preço). Enums `TemplateKind`/`TaxRegime`/`Segment`
+> em `@app/shared` (regime×segmento só **declarados**; filtro de escopo fica na F5). UI em `routes/commercial/`
+> (hub + templates + parâmetros de preço + multiplicadores). % e incrementos são exibidos ×100 na UI e
+> gravados como fração.
 
 > **F1 — Catálogo (base de conhecimento):** `Module → Routine` (dois níveis, espelha o arquivo de
 > escopo CIGAM). A `Routine` é o cadastro dinâmico: `scopeType` (padrão/extra) + `hours` editável

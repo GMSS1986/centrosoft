@@ -135,3 +135,44 @@ export interface QuestionnaireDTO {
   createdAt: string;
   updatedAt: string;
 }
+
+// F4 — Contexto comercial: Template de proposta · Config de preço · Multiplicador
+export type TemplateKind = 'premissas' | 'nao_escopo' | 'cliente_padrao';
+export type TaxRegime = 'simples' | 'presumido' | 'real'; // regime tributário (filtro de escopo em F5)
+export type Segment = 'industria' | 'comercio' | 'distribuidora' | 'servicos'; // segmento (filtro de escopo em F5)
+
+export interface ProposalTemplateDTO {
+  _id: string;
+  company: string;
+  kind: TemplateKind;
+  title: string;
+  body: string;
+  version: number; // incrementa a cada save do rascunho
+  active: boolean; // vigente do seu kind (consumido na proposta em F5)
+  final: boolean; // travado/imutável — muda-se criando um novo template
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PricingConfigDTO {
+  _id: string;
+  company: string;
+  hourRateConsulting: number; // R$/hora de consultoria
+  hourRateGP: number; // R$/hora de GP
+  gpPercent: number; // % de GP sobre as horas (0.20 = 20%)
+  unitIncrementFirst: number; // incremento da 1ª unidade/CNPJ adicional (0.10)
+  unitIncrementNext: number; // incremento das demais unidades/CNPJ (0.05)
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MultiplierDTO {
+  _id: string;
+  company: string;
+  name: string;
+  factor: number; // fator (1.15 = +15%)
+  condition: string; // quando se aplica (texto livre nesta fase)
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+}

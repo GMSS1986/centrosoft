@@ -10,6 +10,9 @@ import { routineRoutes } from './routes/routine.routes.js';
 import { modalityRoutes } from './routes/modality.routes.js';
 import { questionRoutes } from './routes/question.routes.js';
 import { questionnaireRoutes } from './routes/questionnaire.routes.js';
+import { proposalTemplateRoutes } from './routes/proposal-template.routes.js';
+import { pricingConfigRoutes } from './routes/pricing-config.routes.js';
+import { multiplierRoutes } from './routes/multiplier.routes.js';
 
 export async function buildApp() {
   const app = Fastify({
@@ -43,6 +46,10 @@ export async function buildApp() {
   await app.register(modalityRoutes, { prefix: '/api/modalities' });
   await app.register(questionRoutes, { prefix: '/api/questions' });
   await app.register(questionnaireRoutes, { prefix: '/api/questionnaires' });
+  // F4 — Contexto comercial: Template de proposta · Config de preço (singleton) · Multiplicador
+  await app.register(proposalTemplateRoutes, { prefix: '/api/proposal-templates' });
+  await app.register(pricingConfigRoutes, { prefix: '/api/pricing-config' });
+  await app.register(multiplierRoutes, { prefix: '/api/multipliers' });
 
   return app;
 }

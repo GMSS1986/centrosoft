@@ -19,6 +19,12 @@ import { QuestionsPage } from './routes/knowledge/questions';
 import { QuestionFormPage } from './routes/knowledge/question-form-page';
 import { QuestionnairesPage } from './routes/knowledge/questionnaires';
 import { QuestionnaireFormPage } from './routes/knowledge/questionnaire-form-page';
+import { CommercialHubPage } from './routes/commercial/index';
+import { TemplatesPage } from './routes/commercial/templates';
+import { TemplateFormPage } from './routes/commercial/template-form-page';
+import { PricingPage } from './routes/commercial/pricing';
+import { MultipliersPage } from './routes/commercial/multipliers';
+import { MultiplierFormPage } from './routes/commercial/multiplier-form-page';
 import { SectorsPage } from './routes/sectors/index';
 import { SectorFormPage } from './routes/sectors/form';
 
@@ -62,6 +68,14 @@ export default function App() {
               <Route path="/knowledge/questionnaires" element={<QuestionnairesPage />} />
               <Route path="/knowledge/questionnaires/new" element={<QuestionnaireFormPage />} />
               <Route path="/knowledge/questionnaires/:id/edit" element={<QuestionnaireFormPage />} />
+              <Route path="/commercial" element={<CommercialHubPage />} />
+              <Route path="/commercial/templates" element={<TemplatesPage />} />
+              <Route path="/commercial/templates/new" element={<TemplateFormPage />} />
+              <Route path="/commercial/templates/:id/edit" element={<TemplateFormPage />} />
+              <Route path="/commercial/pricing" element={<PricingPage />} />
+              <Route path="/commercial/multipliers" element={<MultipliersPage />} />
+              <Route path="/commercial/multipliers/new" element={<MultiplierFormPage />} />
+              <Route path="/commercial/multipliers/:id/edit" element={<MultiplierFormPage />} />
             </Route>
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Routes>

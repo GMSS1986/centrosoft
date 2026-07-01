@@ -46,6 +46,7 @@
     <a href="#telas-padrao">Telas-padrão (UI)</a>
     <a href="#catalogo">Catálogo (F1)</a>
     <a href="#conhecimento">Conhecimento (F3)</a>
+    <a href="#comercial">Comercial (F4)</a>
     <a href="#estender">Como estender</a>
     <a href="#operacao">Operação</a>
   </nav>
@@ -200,6 +201,31 @@
       <p class="note">UI reusa a biblioteca shared + um componente novo <code>MultiSelect</code>
         (busca + checkboxes) para as relações <code>ref[]</code> (módulos da modalidade, perguntas do
         questionário).</p>
+    </section>
+
+    <section id="comercial">
+      <h2>Contexto Comercial (F4)</h2>
+      <p>Os parâmetros que cercam toda proposta — a base do <strong>motor de preço</strong> que a F5
+        vai consumir. Três domínios em <code>routes/commercial/</code> (hub com 3 cartões):</p>
+      <table>
+        <tr><th>Domínio</th><th>Papel</th><th>Campos-chave</th></tr>
+        <tr><td><code>ProposalTemplate</code></td><td>Textos contratuais versionados</td><td>kind (premissas/nao_escopo/cliente_padrao), title, body, version, active, final</td></tr>
+        <tr><td><code>PricingConfig</code></td><td>Config de preço (singleton/empresa)</td><td>hourRateConsulting, hourRateGP, gpPercent, unitIncrementFirst, unitIncrementNext</td></tr>
+        <tr><td><code>Multiplier</code></td><td>Fator opcional sobre o preço</td><td>name, factor, condition (texto livre), active</td></tr>
+      </table>
+      <p>O <strong>PricingConfig</strong> nasce semeado com os valores reais do <code>.xlsm</code>
+        (<code>PRICING_DEFAULTS</code>: hora R$199,20 · %GP 20% · incrementos por CNPJ 10%/5%) — o
+        <code>GET /pricing-config</code> faz <strong>upsert-on-read</strong>, então o motor (F5) sempre
+        encontra uma config válida. A tela de parâmetros edita esses números (exibidos ×100 como
+        percentual, gravados como fração).</p>
+      <p>Nos <strong>templates</strong>, o versionamento é leve — <code>version</code> incrementa a cada
+        save — com uma ação <strong>Finalizar</strong> (<code>POST /proposal-templates/:id/finalize</code>)
+        que trava a versão como <strong>imutável</strong> (PATCH → 409) e a torna a <code>active</code> do
+        seu <code>kind</code>, desativando as demais. Para mudar depois, cria-se um novo template. O
+        snapshot definitivo do texto viaja congelado na proposta (F5, decisão #10).</p>
+      <p class="note">Os enums <code>TaxRegime</code> (simples/presumido/real) e <code>Segment</code>
+        (industria/comercio/distribuidora/servicos) são <strong>declarados</strong> aqui em
+        <code>@app/shared</code>, mas o filtro regime×segmento sobre o catálogo só entra na F5.</p>
     </section>
 
     <section id="estender">

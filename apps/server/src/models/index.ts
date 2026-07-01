@@ -6,3 +6,6 @@ export { Routine, type IRoutine } from './routine.js';
 export { Modality, type IModality } from './modality.js';
 export { Question, type IQuestion } from './question.js';
 export { Questionnaire, type IQuestionnaire } from './questionnaire.js';
+export { ProposalTemplate, type IProposalTemplate } from './proposal-template.js';
+export { PricingConfig, PRICING_DEFAULTS, type IPricingConfig } from './pricing-config.js';
+export { Multiplier, type IMultiplier } from './multiplier.js';

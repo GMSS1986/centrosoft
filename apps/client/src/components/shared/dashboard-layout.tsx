@@ -6,6 +6,7 @@ import {
   ListChecks,
   BookOpen,
   GraduationCap,
+  Briefcase,
   Settings,
   LogOut,
   PinOff,
@@ -22,6 +23,7 @@ const nav = [
   { to: '/tasks', icon: ListChecks, key: 'nav.tasks' },
   { to: '/catalog', icon: BookOpen, key: 'nav.catalog' },
   { to: '/knowledge', icon: GraduationCap, key: 'nav.knowledge' },
+  { to: '/commercial', icon: Briefcase, key: 'nav.commercial' },
 ];
 
 const PIN_STORAGE_KEY = 'sidebar:pinned';
