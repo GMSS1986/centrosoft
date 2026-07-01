@@ -10,7 +10,7 @@
 | `reference.md` (este) | FATOS densos do estado **atual**: endpoints, models, env, quirks |
 | `index.html` | Narrativa para humanos (arquitetura, fluxos) — abrir no navegador |
 | `padroes-ui.md` | Decisões de UI/UX acordadas (P1–P3); regra inegociável é promovida ao `CLAUDE.md` |
-| `plano-implementacao.md` | Roadmap das 10 fases do CIGAM Scope Manager (estado **planejado**; F1 e F2 implementadas) |
+| `plano-implementacao.md` | Roadmap das 10 fases do CIGAM Scope Manager (estado **planejado**; F1, F2 e F3 implementadas) |
 | `scope-manager-visao.html` | Visão do produto (CIGAM Scope Manager) — abrir no navegador |
 | `assets/` | Imagens de referência (telas-padrão, menu, logo) usadas pelos docs |
 
@@ -55,6 +55,10 @@ Validadas com Zod em `apps/server/src/config/env.ts` — processo aborta se inv�
 | POST · GET · PATCH · DELETE | `/modules` · `/modules/:id` | sim | `moduleService.*` (DELETE = soft) |
 | GET | `/routines` | sim | `routineService.list` (query `?moduleId=`) |
 | POST · GET · PATCH · DELETE | `/routines` · `/routines/:id` | sim | `routineService.*` (PATCH não reparenta `module` nem altera `realHoursAccum`; DELETE = soft) |
+| GET · POST · GET · PATCH · DELETE | `/modalities` · `/modalities/:id` | sim | `modalityService.*` (DELETE = soft) |
+| GET · POST · GET · PATCH · DELETE | `/questions` · `/questions/:id` | sim | `questionService.*` (list aceita `?type=`; DELETE = soft) |
+| GET · POST · GET · PATCH · DELETE | `/questionnaires` · `/questionnaires/:id` | sim | `questionnaireService.*` (PATCH só em rascunho; publicado é imutável → 409; DELETE = soft) |
+| POST | `/questionnaires/:id/publish` | sim | `questionnaireService.publish` (congela versão imutável) |
 | GET | `/health` | não | — |
 
 ## Models (MongoDB)
@@ -70,6 +74,15 @@ Validadas com Zod em `apps/server/src/config/env.ts` — processo aborta se inv�
 > **`code` (catálogo):** obrigatório e **único por empresa** nos dois models — índice composto
 > `{ company, code }` único, parcial em `is_deleted: false`. Violação → o service traduz para erro
 > 409 (`utils/mongo-errors.ts`). Nos forms, `code` é sempre o **1º campo**.
+
+| `Modality` (F3) | `company` (ref, index), `name`, `description`, `modules` (ref[] Module), `targetProfile`, `is_deleted` |
+| `Question` (F3) | `company` (ref, index), `text`, `type` (closed/consultative), `applicabilityTags` (string[]), `suggestedRoutine` (ref Routine, nullable), `weight`, `is_deleted` |
+| `Questionnaire` (F3) | `company` (ref, index), `name`, `version` (0=rascunho), `status` (draft/published), `questions` (ref[] Question), `questionsSnapshot` (congelado no publish), `profileFilter`, `conditionalLogic` (Mixed), `is_deleted` |
+
+> **F3 — Base de conhecimento:** `Modality`, `Question`, `Questionnaire`. Publicar um questionário
+> **congela uma versão imutável** (`status=published`, `version`+1) com `questionsSnapshot` — o rascunho
+> (`status=draft`, version 0) segue editável; versões publicadas rejeitam PATCH (409). `suggestedRoutine`
+> liga pergunta → rotina do catálogo. UI em `routes/knowledge/` (hub + 3 admins).
 
 > **F1 — Catálogo (base de conhecimento):** `Module → Routine` (dois níveis, espelha o arquivo de
 > escopo CIGAM). A `Routine` é o cadastro dinâmico: `scopeType` (padrão/extra) + `hours` editável
@@ -109,6 +122,7 @@ Tipos compartilhados (DTOs/enums) em `packages/shared/src/index.ts`.
 | `form-page-header.tsx` | Cabeçalho de **formulário**: Voltar + eyebrow + título (+ ação opcional à direita) | `eyebrow`, `title`, `backLabel`, `onBack`, `action{label,onClick,icon}` |
 | `field.tsx` | Controles de form "outlined" com label: `Field` (input), `SelectField` (select), `TextareaField` (textarea) | `label`, `required`, `hint`, `adornment`/`options` |
 | `toggle.tsx` | Switch (pílula) com label + descrição | `label`, `checked`, `onChange`, `description` |
+| `multi-select.tsx` | Seleção múltipla outlined: busca + lista de checkboxes (relações ref[]) | `label`, `options`, `selected`, `onChange`, `searchPlaceholder`, `emptyText` |
 | `form-footer.tsx` | Rodapé do form: Cancelar (outline) + Salvar (accent) | `cancelLabel`, `saveLabel`, `onCancel`, `isPending` |
 | `tip-note.tsx` | Nota/dica inline com ícone | `children` |
 | `confirm-dialog.tsx` | Diálogo de confirmação (nunca `confirm()` nativo) | `open`, `title`, `message`, `variant`, `onConfirm`, `onCancel` |

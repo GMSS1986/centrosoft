@@ -84,3 +84,54 @@ export interface RoutineDTO {
   createdAt: string;
   updatedAt: string;
 }
+
+// F3 — Base de conhecimento (questionário): Modalidade · Pergunta · Questionário versionado
+export type QuestionType = 'closed' | 'consultative'; // fechada (não chama LLM) vs consultiva
+export type QuestionnaireStatus = 'draft' | 'published'; // rascunho editável vs snapshot imutável
+
+export interface ModalityDTO {
+  _id: string;
+  company: string;
+  name: string;
+  description: string;
+  modules: string[]; // refs de Module
+  targetProfile: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface QuestionDTO {
+  _id: string;
+  company: string;
+  text: string;
+  type: QuestionType;
+  applicabilityTags: string[];
+  suggestedRoutine: string | null; // ref de Routine (liga pergunta → escopo)
+  weight: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// Snapshot de pergunta congelado quando o questionário é publicado (imutável).
+export interface QuestionnaireQuestionSnapshot {
+  question: string; // ref da Question original
+  text: string;
+  type: QuestionType;
+  weight: number;
+  applicabilityTags: string[];
+  suggestedRoutine: string | null;
+}
+
+export interface QuestionnaireDTO {
+  _id: string;
+  company: string;
+  name: string;
+  version: number; // 0 = rascunho; 1,2,3… = versões publicadas
+  status: QuestionnaireStatus;
+  questions: string[]; // refs de Question (edição no rascunho)
+  questionsSnapshot: QuestionnaireQuestionSnapshot[]; // congelado no publish
+  profileFilter: string;
+  conditionalLogic: unknown; // JSON livre para ramificação da entrevista (F6)
+  createdAt: string;
+  updatedAt: string;
+}

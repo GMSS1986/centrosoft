@@ -5,6 +5,7 @@ import {
   Building2,
   ListChecks,
   BookOpen,
+  GraduationCap,
   Settings,
   LogOut,
   PinOff,
@@ -20,6 +21,7 @@ const nav = [
   { to: '/sectors', icon: Building2, key: 'nav.organization' },
   { to: '/tasks', icon: ListChecks, key: 'nav.tasks' },
   { to: '/catalog', icon: BookOpen, key: 'nav.catalog' },
+  { to: '/knowledge', icon: GraduationCap, key: 'nav.knowledge' },
 ];
 
 const PIN_STORAGE_KEY = 'sidebar:pinned';

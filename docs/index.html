@@ -45,6 +45,7 @@
     <a href="#frontend">Frontend</a>
     <a href="#telas-padrao">Telas-padrão (UI)</a>
     <a href="#catalogo">Catálogo (F1)</a>
+    <a href="#conhecimento">Conhecimento (F3)</a>
     <a href="#estender">Como estender</a>
     <a href="#operacao">Operação</a>
   </nav>
@@ -177,6 +178,28 @@
         (login <code>admin@cigam.seed</code>). É <strong>conservador</strong> — re-rodar não duplica nem
         sobrescreve edições manuais. O <code>.xlsm</code> fica fora do git. Detalhes em
         <code>reference.md</code> (#F2).</p>
+    </section>
+
+    <section id="conhecimento">
+      <h2>Base de Conhecimento (F3)</h2>
+      <p>A camada que alimenta a futura <strong>entrevista por IA</strong> (F6). Três domínios em
+        <code>routes/knowledge/</code> (um hub com 3 cartões):</p>
+      <table>
+        <tr><th>Domínio</th><th>Papel</th><th>Campos-chave</th></tr>
+        <tr><td><code>Modality</code></td><td>Modalidade de projeto</td><td>name, description, modules (ref[] → catálogo), targetProfile</td></tr>
+        <tr><td><code>Question</code></td><td>Pergunta da entrevista</td><td>text, type (closed/consultative), applicabilityTags[], suggestedRoutine (ref → Routine), weight</td></tr>
+        <tr><td><code>Questionnaire</code></td><td>Questionário versionado</td><td>name, version, status (draft/published), questions (ref[]), <em>questionsSnapshot</em>, profileFilter, conditionalLogic</td></tr>
+      </table>
+      <p>O ponto central é o <strong>versionamento por snapshot imutável</strong>: publicar um
+        questionário (<code>POST /questionnaires/:id/publish</code>) cria uma <strong>cópia congelada</strong>
+        (<code>version</code>+1, <code>status=published</code>) com o <code>questionsSnapshot</code> das
+        perguntas no momento da publicação. O rascunho continua editável; versões publicadas são
+        <strong>imutáveis</strong> (PATCH → 409). Assim as respostas da entrevista (F6) referenciam uma
+        versão que nunca "muda de baixo". <code>suggestedRoutine</code> liga cada pergunta a uma rotina do
+        catálogo, costurando entrevista → escopo.</p>
+      <p class="note">UI reusa a biblioteca shared + um componente novo <code>MultiSelect</code>
+        (busca + checkboxes) para as relações <code>ref[]</code> (módulos da modalidade, perguntas do
+        questionário).</p>
     </section>
 
     <section id="estender">

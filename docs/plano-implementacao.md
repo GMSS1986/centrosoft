@@ -177,7 +177,12 @@ e **edita as horas** conforme a experiência real (flywheel manual).
 
 ---
 
-### F3 — Base de conhecimento (questionário) ⬜
+### F3 — Base de conhecimento (questionário) ✅
+
+> **Concluída (jun/2026).** `Modality` · `Question` · `Questionnaire`. Publicar **congela versão
+> imutável** (snapshot das perguntas; rascunho segue editável; publicado rejeita PATCH→409).
+> Front em `routes/knowledge/` (hub + 3 admins) + componente `MultiSelect`. Refletida em
+> `reference.md` + `index.html`. Build verde.
 
 **Objetivo:** `Modalidade`, `Pergunta`, `Questionário` versionado — combustível da entrevista IA (F6).
 
@@ -341,7 +346,7 @@ e indicadores comerciais.
 ## 5. Sequenciamento e dependências
 
 ```
-F1 ✅ ─→ F2 ✅ ─→ F3 ─┐
+F1 ✅ ─→ F2 ✅ ─→ F3 ✅ ─┐
             └→ F4 ─┴→ F5 ─→ F6   (MVP vendável = F1→F6)
                         │     └────────→ F9 ─→ (parte F10)
                         └→ F7 ─→ F8

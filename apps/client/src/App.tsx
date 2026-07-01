@@ -12,6 +12,13 @@ import { ModulesPage } from './routes/catalog/index';
 import { ModuleDetailPage } from './routes/catalog/module-detail';
 import { ModuleFormPage } from './routes/catalog/module-form-page';
 import { RoutineFormPage } from './routes/catalog/routine-form-page';
+import { KnowledgeHubPage } from './routes/knowledge/index';
+import { ModalitiesPage } from './routes/knowledge/modalities';
+import { ModalityFormPage } from './routes/knowledge/modality-form-page';
+import { QuestionsPage } from './routes/knowledge/questions';
+import { QuestionFormPage } from './routes/knowledge/question-form-page';
+import { QuestionnairesPage } from './routes/knowledge/questionnaires';
+import { QuestionnaireFormPage } from './routes/knowledge/questionnaire-form-page';
 import { SectorsPage } from './routes/sectors/index';
 import { SectorFormPage } from './routes/sectors/form';
 
@@ -45,6 +52,16 @@ export default function App() {
               <Route path="/catalog/modules/:moduleId" element={<ModuleDetailPage />} />
               <Route path="/catalog/modules/:moduleId/routines/new" element={<RoutineFormPage />} />
               <Route path="/catalog/routines/:id/edit" element={<RoutineFormPage />} />
+              <Route path="/knowledge" element={<KnowledgeHubPage />} />
+              <Route path="/knowledge/modalities" element={<ModalitiesPage />} />
+              <Route path="/knowledge/modalities/new" element={<ModalityFormPage />} />
+              <Route path="/knowledge/modalities/:id/edit" element={<ModalityFormPage />} />
+              <Route path="/knowledge/questions" element={<QuestionsPage />} />
+              <Route path="/knowledge/questions/new" element={<QuestionFormPage />} />
+              <Route path="/knowledge/questions/:id/edit" element={<QuestionFormPage />} />
+              <Route path="/knowledge/questionnaires" element={<QuestionnairesPage />} />
+              <Route path="/knowledge/questionnaires/new" element={<QuestionnaireFormPage />} />
+              <Route path="/knowledge/questionnaires/:id/edit" element={<QuestionnaireFormPage />} />
             </Route>
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Routes>

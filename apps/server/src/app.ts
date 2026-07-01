@@ -7,6 +7,9 @@ import { authRoutes } from './routes/auth.routes.js';
 import { taskRoutes } from './routes/task.routes.js';
 import { moduleRoutes } from './routes/module.routes.js';
 import { routineRoutes } from './routes/routine.routes.js';
+import { modalityRoutes } from './routes/modality.routes.js';
+import { questionRoutes } from './routes/question.routes.js';
+import { questionnaireRoutes } from './routes/questionnaire.routes.js';
 
 export async function buildApp() {
   const app = Fastify({
@@ -36,6 +39,10 @@ export async function buildApp() {
   // F1 — Catálogo (base de conhecimento): Módulo → Rotina
   await app.register(moduleRoutes, { prefix: '/api/modules' });
   await app.register(routineRoutes, { prefix: '/api/routines' });
+  // F3 — Base de conhecimento: Modalidade · Pergunta · Questionário (versionado)
+  await app.register(modalityRoutes, { prefix: '/api/modalities' });
+  await app.register(questionRoutes, { prefix: '/api/questions' });
+  await app.register(questionnaireRoutes, { prefix: '/api/questionnaires' });
 
   return app;
 }
