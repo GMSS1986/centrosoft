@@ -10,7 +10,7 @@
 | `reference.md` (este) | FATOS densos do estado **atual**: endpoints, models, env, quirks |
 | `index.html` | Narrativa para humanos (arquitetura, fluxos) — abrir no navegador |
 | `padroes-ui.md` | Decisões de UI/UX acordadas (P1–P3); regra inegociável é promovida ao `CLAUDE.md` |
-| `plano-implementacao.md` | Roadmap das 10 fases do CIGAM Scope Manager (estado **planejado**; F1, F2, F3 e F4 implementadas) |
+| `plano-implementacao.md` | Roadmap das 10 fases do CIGAM Scope Manager (estado **planejado**; F1–F4 e F5a implementadas) |
 | `scope-manager-visao.html` | Visão do produto (CIGAM Scope Manager) — abrir no navegador |
 | `assets/` | Imagens de referência (telas-padrão, menu, logo) usadas pelos docs |
 
@@ -63,6 +63,10 @@ Validadas com Zod em `apps/server/src/config/env.ts` — processo aborta se inv�
 | POST | `/proposal-templates/:id/finalize` | sim | `proposalTemplateService.finalize` (trava versão + torna vigente do kind) |
 | GET · PUT | `/pricing-config` | sim | `pricingConfigService.*` (singleton por empresa; GET faz upsert com defaults do .xlsm) |
 | GET · POST · GET · PATCH · DELETE | `/multipliers` · `/multipliers/:id` | sim | `multiplierService.*` (DELETE = soft) |
+| GET · POST · GET · PATCH · DELETE | `/pipeline-stages` · `/pipeline-stages/:id` | sim | `pipelineStageService.*` (DELETE bloqueia etapa com oportunidades → 409; soft) |
+| POST | `/pipeline-stages/reorder` | sim | `pipelineStageService.reorder` (body `{ ids: [] }` → `order` = índice) |
+| GET · POST · GET · PATCH · DELETE | `/opportunities` · `/opportunities/:id` | sim | `opportunityService.*` (PATCH move de etapa registra `history`; DELETE = soft + cascata nas unidades) |
+| GET · POST · GET · PATCH · DELETE | `/client-units` · `/client-units/:id` | sim | `clientUnitService.*` (list exige `?opportunityId=`; DELETE = soft) |
 | GET | `/health` | não | — |
 
 ## Models (MongoDB)
@@ -91,6 +95,17 @@ Validadas com Zod em `apps/server/src/config/env.ts` — processo aborta se inv�
 | `ProposalTemplate` (F4) | `company` (ref, index), `kind` (premissas/nao_escopo/cliente_padrao, index), `title`, `body`, `version` (+1 a cada save), `active` (vigente do kind), `final` (travado/imutável), `is_deleted` |
 | `PricingConfig` (F4) | `company` (ref, **unique**), `hourRateConsulting`, `hourRateGP`, `gpPercent` (fração), `unitIncrementFirst` (fração), `unitIncrementNext` (fração) — singleton por empresa |
 | `Multiplier` (F4) | `company` (ref, index), `name`, `factor`, `condition` (texto livre), `active`, `is_deleted` |
+
+| `PipelineStage` (F5a) | `company` (ref, index), `name`, `order` (coluna no Kanban), `isWon` (bool), `isLost` (bool), `is_deleted` |
+| `Opportunity` (F5a) | `company` (ref, index), `clientName`, `owner` (ref User), `stage` (ref PipelineStage, index), `history` (subdoc[] {type, from, to, at}), `is_deleted` |
+| `ClientUnit` (F5a) | `company` (ref, index), `opportunity` (ref, index), `cnpj`, `ie`, `uf`, `segment` (Segment), `taxRegime` (TaxRegime), `is_deleted` |
+
+> **F5a — CRM:** funil é **cadastro dinâmico** (`PipelineStage`, sem seed — admin cria/reordena as
+> colunas; `isWon`/`isLost` marcam etapas terminais). `Opportunity` referencia a etapa (não enum) e loga
+> mudanças de etapa em `history`; criar exige ≥1 etapa. `ClientUnit` são os CNPJs do cliente (contam para
+> o incremento no motor de preço da F5b); `segment`/`taxRegime` disparam o **aviso multi-segmento**
+> (decisão #11 — avisa, não bloqueia). UI em `routes/crm/`: Kanban (drag nativo move a etapa), gestão do
+> funil, detalhe da oportunidade com CNPJs.
 
 > **F4 — Contexto comercial:** `ProposalTemplate` (textos contratuais versionados; **Finalizar**
 > trava a versão como imutável e a torna a `active` do seu `kind`, desativando as outras — para mudar,

@@ -13,6 +13,9 @@ import { questionnaireRoutes } from './routes/questionnaire.routes.js';
 import { proposalTemplateRoutes } from './routes/proposal-template.routes.js';
 import { pricingConfigRoutes } from './routes/pricing-config.routes.js';
 import { multiplierRoutes } from './routes/multiplier.routes.js';
+import { pipelineStageRoutes } from './routes/pipeline-stage.routes.js';
+import { opportunityRoutes } from './routes/opportunity.routes.js';
+import { clientUnitRoutes } from './routes/client-unit.routes.js';
 
 export async function buildApp() {
   const app = Fastify({
@@ -50,6 +53,10 @@ export async function buildApp() {
   await app.register(proposalTemplateRoutes, { prefix: '/api/proposal-templates' });
   await app.register(pricingConfigRoutes, { prefix: '/api/pricing-config' });
   await app.register(multiplierRoutes, { prefix: '/api/multipliers' });
+  // F5a — CRM: Funil (dinâmico) · Oportunidade · Unidade/CNPJ do cliente
+  await app.register(pipelineStageRoutes, { prefix: '/api/pipeline-stages' });
+  await app.register(opportunityRoutes, { prefix: '/api/opportunities' });
+  await app.register(clientUnitRoutes, { prefix: '/api/client-units' });
 
   return app;
 }

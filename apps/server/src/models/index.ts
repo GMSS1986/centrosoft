@@ -9,3 +9,6 @@ export { Questionnaire, type IQuestionnaire } from './questionnaire.js';
 export { ProposalTemplate, type IProposalTemplate } from './proposal-template.js';
 export { PricingConfig, PRICING_DEFAULTS, type IPricingConfig } from './pricing-config.js';
 export { Multiplier, type IMultiplier } from './multiplier.js';
+export { PipelineStage, type IPipelineStage } from './pipeline-stage.js';
+export { Opportunity, type IOpportunity } from './opportunity.js';
+export { ClientUnit, type IClientUnit } from './client-unit.js';

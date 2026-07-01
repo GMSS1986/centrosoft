@@ -25,6 +25,10 @@ import { TemplateFormPage } from './routes/commercial/template-form-page';
 import { PricingPage } from './routes/commercial/pricing';
 import { MultipliersPage } from './routes/commercial/multipliers';
 import { MultiplierFormPage } from './routes/commercial/multiplier-form-page';
+import { CrmBoardPage } from './routes/crm/index';
+import { FunnelPage } from './routes/crm/funnel';
+import { OpportunityFormPage } from './routes/crm/opportunity-form-page';
+import { OpportunityDetailPage } from './routes/crm/opportunity-detail';
 import { SectorsPage } from './routes/sectors/index';
 import { SectorFormPage } from './routes/sectors/form';
 
@@ -76,6 +80,10 @@ export default function App() {
               <Route path="/commercial/multipliers" element={<MultipliersPage />} />
               <Route path="/commercial/multipliers/new" element={<MultiplierFormPage />} />
               <Route path="/commercial/multipliers/:id/edit" element={<MultiplierFormPage />} />
+              <Route path="/crm" element={<CrmBoardPage />} />
+              <Route path="/crm/funnel" element={<FunnelPage />} />
+              <Route path="/crm/opportunities/new" element={<OpportunityFormPage />} />
+              <Route path="/crm/opportunities/:id" element={<OpportunityDetailPage />} />
             </Route>
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Routes>

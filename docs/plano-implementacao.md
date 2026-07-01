@@ -74,6 +74,7 @@ interface `I<X> extends Document`, registrado em `models/index.ts`. Imports back
 | F4 | Template de proposta (premissas/não-escopo) | `ProposalTemplate` | `/api/proposal-templates` | `ProposalTemplateDTO` |
 | F4 | Multiplicador (opcional) | `Multiplier` | `/api/multipliers` | `MultiplierDTO` |
 | F4 | Config de preço (taxa-hora, %GP, incrementos) | `PricingConfig` | `/api/pricing-config` | `PricingConfigDTO` |
+| F5 | Etapa do funil (dinâmico) | `PipelineStage` | `/api/pipeline-stages` | `PipelineStageDTO` |
 | F5 | Oportunidade | `Opportunity` | `/api/opportunities` | `OpportunityDTO` |
 | F5 | Unidade/CNPJ do cliente | `ClientUnit` | `/api/client-units` | `ClientUnitDTO` |
 | F5 | Escopo de proposta (snapshot) | `ProposalScope` | `/api/proposal-scopes` | `ProposalScopeDTO` |
@@ -235,9 +236,32 @@ multiplicadores opcionais e as dimensões regime/segmento.
 **Objetivo:** pipeline de oportunidade, montagem de escopo (seleção manual de módulos/rotinas),
 **motor de preço real** e geração da proposta em PDF. Replica fielmente o `.xlsm`, **sem IA**.
 
+> **Fatiada em 3 sub-entregas** (cada uma testável e commitada isolada): **F5a** CRM ·
+> **F5b** Escopo + Motor de preço · **F5c** PDF.
+
+#### F5a — CRM (funil dinâmico + oportunidades + unidades) ✅
+
+> **Concluída (jul/2026).** `PipelineStage` (funil dinâmico, sem seed) · `Opportunity` (Kanban, drag
+> nativo move a etapa + `history`) · `ClientUnit` (CNPJs; aviso multi-segmento). Front em `routes/crm/`
+> (board + gestão do funil + detalhe com unidades). Refletida em `reference.md` + `index.html`. Build verde.
+
+**Decisão (jul/2026):** o funil é **cadastro dinâmico** (não enum hardcoded) — mesmo espírito do
+catálogo F1. Muda-se o processo comercial sem desenvolvimento.
+
 **Models**
-- `Opportunity`: `company`(ref,idx) · `clientName` · `owner`(ref User) · `stage`(enum pipeline) · `history`(mixed[]) · `is_deleted` · ts
+- `PipelineStage`: `company`(ref,idx) · `name` · `order`(number) · `isWon`(bool) · `isLost`(bool) · `is_deleted` · ts
+- `Opportunity`: `company`(ref,idx) · `clientName` · `owner`(ref User) · `stage`(**ref** PipelineStage) · `history`(mixed[]) · `is_deleted` · ts
 - `ClientUnit`: `company`(ref,idx) · `opportunity`(ref) · `cnpj` · `ie` · `uf` · `segment`(`Segment`) · `taxRegime`(`TaxRegime`) · `is_deleted` · ts
+
+**Regras:** funil **sem seed** (admin cadastra as etapas); criar oportunidade exige ≥1 `PipelineStage`
+(UI guia ao funil se vazio). `isWon`/`isLost` marcam etapas terminais (base de métricas F10).
+**Endpoints:** CRUD dos 3 + reordenar etapas (`PATCH order`) + `client-units?opportunityId=`.
+**Frontend:** admin do **Funil** (criar/reordenar) · **Kanban** (colunas = etapas, arrastar card muda `stage`) ·
+detalhe da oportunidade com gestão de CNPJs. **Depende de:** F4 (enums `Segment`/`TaxRegime`).
+
+#### F5b — Escopo + Motor de preço ⬜
+
+**Model**
 - `ProposalScope` (**snapshot**, decisão #10): `company`(ref,idx) · `opportunity`(ref) ·
   `lines`([{routine, code, name, scopeType, hours}]) · `appliedMultipliers`(mixed[]) ·
   `pricingSnapshot`({rates, gpPercent, unitIncrement, units}) · `templatesSnapshot`([{kind, version, body}]) ·
@@ -247,20 +271,24 @@ multiplicadores opcionais e as dimensões regime/segmento.
 1. Soma `hours` das rotinas selecionadas (padrão incluso; extras quando marcados).
 2. Aplica **incremento por unidade/CNPJ**: 1ª unidade adicional +`unitIncrementFirst`, demais +`unitIncrementNext` (sobre as horas).
 3. `valor consultoria = horas × hourRateConsulting`.
-4. `GP = gpPercent` sobre as horas/valor → `hourRateGP`.
+4. `GP = (horas × gpPercent) × hourRateGP` (confirmado jul/2026), somado à consultoria.
 5. **Multiplicadores opcionais** aplicáveis por cima, cada um explicável.
 6. Retorna **decomposição** (cada parcela com origem) → UI explicável.
-- **Multi-segmento (decisão #11):** unidades de ramos distintos ⇒ o sistema exige propostas separadas (bloqueia/avisa).
+- **Multi-segmento (decisão #11):** unidades de ramos distintos ⇒ o sistema **avisa mas permite** (decisão jul/2026).
 - Gerar proposta **congela** tudo em `ProposalScope` (snapshot).
 
-**Endpoints:** CRUD de opportunities/client-units/proposal-scopes +
-`POST /api/proposal-scopes/:id/recalculate` + `POST /api/proposal-scopes/:id/pdf`.
+**Endpoints:** CRUD de `proposal-scopes` + `POST /api/proposal-scopes/:id/recalculate`.
+**Frontend:** montagem de escopo (seleção módulo/rotina, padrão/extra, multiplicadores) · decomposição
+de preço · aviso multi-segmento. **Depende de:** F5a, F4 (preço/multiplicadores/templates), F1/F2 (dados).
 
-**Frontend:** Kanban do pipeline · tela de montagem de escopo (seleção módulo/rotina, padrão/extra,
-unidades) · decomposição de preço · geração/download do PDF (com premissas/não-escopo).
+#### F5c — PDF ⬜
 
-**Infra nova:** **upload** (anexos) + **PDF** (proposta). **Depende de:** F1, F2 (dados), F4 (templates/preço/multiplicadores).
-**Done:** proposta gerada igual ao Excel, com preço explicável e snapshot; doc sincronizada.
+**Infra nova:** **Puppeteer** (HTML→PDF, decisão jul/2026 — fidelidade visual máxima).
+**Service:** `services/pdf.service.ts` (template HTML → PDF), embutindo `templatesSnapshot`
+(premissas/não-escopo/cliente-padrão). **Endpoint:** `POST /api/proposal-scopes/:id/pdf`.
+**Frontend:** gerar/baixar + preview. **Depende de:** F5b.
+
+**Done (F5):** proposta gerada igual ao Excel, com preço explicável e snapshot; doc sincronizada.
 
 ---
 

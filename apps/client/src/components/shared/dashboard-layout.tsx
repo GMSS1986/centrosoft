@@ -7,6 +7,7 @@ import {
   BookOpen,
   GraduationCap,
   Briefcase,
+  KanbanSquare,
   Settings,
   LogOut,
   PinOff,
@@ -24,6 +25,7 @@ const nav = [
   { to: '/catalog', icon: BookOpen, key: 'nav.catalog' },
   { to: '/knowledge', icon: GraduationCap, key: 'nav.knowledge' },
   { to: '/commercial', icon: Briefcase, key: 'nav.commercial' },
+  { to: '/crm', icon: KanbanSquare, key: 'nav.crm' },
 ];
 
 const PIN_STORAGE_KEY = 'sidebar:pinned';

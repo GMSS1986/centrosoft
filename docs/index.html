@@ -47,6 +47,7 @@
     <a href="#catalogo">Catálogo (F1)</a>
     <a href="#conhecimento">Conhecimento (F3)</a>
     <a href="#comercial">Comercial (F4)</a>
+    <a href="#crm">CRM (F5a)</a>
     <a href="#estender">Como estender</a>
     <a href="#operacao">Operação</a>
   </nav>
@@ -226,6 +227,30 @@
       <p class="note">Os enums <code>TaxRegime</code> (simples/presumido/real) e <code>Segment</code>
         (industria/comercio/distribuidora/servicos) são <strong>declarados</strong> aqui em
         <code>@app/shared</code>, mas o filtro regime×segmento sobre o catálogo só entra na F5.</p>
+    </section>
+
+    <section id="crm">
+      <h2>CRM — Pipeline (F5a)</h2>
+      <p>Primeira fatia da F5 (o marco "substitui o Excel"). Traz o funil comercial e as oportunidades.
+        Três domínios em <code>routes/crm/</code>:</p>
+      <table>
+        <tr><th>Domínio</th><th>Papel</th><th>Campos-chave</th></tr>
+        <tr><td><code>PipelineStage</code></td><td>Etapa do funil (dinâmica)</td><td>name, order, isWon, isLost</td></tr>
+        <tr><td><code>Opportunity</code></td><td>Card do pipeline</td><td>clientName, owner (ref User), stage (ref PipelineStage), history[]</td></tr>
+        <tr><td><code>ClientUnit</code></td><td>Unidade/CNPJ do cliente</td><td>opportunity (ref), cnpj, ie, uf, segment, taxRegime</td></tr>
+      </table>
+      <p>A decisão central é o <strong>funil dinâmico</strong>: em vez de estágios fixos no código,
+        <code>PipelineStage</code> é um cadastro (sem seed) que o admin cria, renomeia e reordena — mudar o
+        processo comercial vira configuração, não desenvolvimento. O <strong>Kanban</strong> desenha uma
+        coluna por etapa; arrastar um card (drag nativo HTML5) chama <code>PATCH /opportunities/:id</code>
+        com a nova etapa, e a mudança fica registrada no <code>history</code>.</p>
+      <p>Cada oportunidade agrega suas <strong>unidades/CNPJs</strong> — é a contagem delas que alimentará o
+        incremento por CNPJ no motor de preço (F5b). Como <code>segment</code>/<code>taxRegime</code> vivem
+        na unidade, o detalhe da oportunidade já dispara o <strong>aviso multi-segmento</strong> (decisão #11):
+        se houver ramos distintos, avisa que o modelo CIGAM recomenda propostas separadas — mas
+        <strong>não bloqueia</strong>.</p>
+      <p class="note">Excluir uma etapa com oportunidades é bloqueado (409) para não deixar card órfão;
+        excluir a oportunidade faz soft delete em cascata nas suas unidades.</p>
     </section>
 
     <section id="estender">

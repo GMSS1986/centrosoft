@@ -176,3 +176,46 @@ export interface MultiplierDTO {
   createdAt: string;
   updatedAt: string;
 }
+
+// F5a — CRM: Funil dinâmico · Oportunidade · Unidade/CNPJ do cliente
+export interface PipelineStageDTO {
+  _id: string;
+  company: string;
+  name: string;
+  order: number; // posição da coluna no Kanban
+  isWon: boolean; // etapa terminal de ganho
+  isLost: boolean; // etapa terminal de perda
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface OpportunityHistoryEntry {
+  type: string; // 'created' | 'stage' | ...
+  from?: string;
+  to?: string;
+  at: string;
+}
+
+export interface OpportunityDTO {
+  _id: string;
+  company: string;
+  clientName: string;
+  owner: string; // ref User
+  stage: string; // ref PipelineStage
+  history: OpportunityHistoryEntry[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ClientUnitDTO {
+  _id: string;
+  company: string;
+  opportunity: string; // ref Opportunity
+  cnpj: string;
+  ie: string;
+  uf: string;
+  segment: Segment;
+  taxRegime: TaxRegime;
+  createdAt: string;
+  updatedAt: string;
+}
