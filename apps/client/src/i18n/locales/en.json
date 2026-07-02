@@ -311,5 +311,32 @@
     "regime_simples": "Simples",
     "regime_presumido": "Presumed Profit",
     "regime_real": "Real Profit"
+  },
+  "scope": {
+    "title": "Scope builder",
+    "openBuilder": "Build scope / proposal",
+    "defaultName": "Proposal — {{client}}",
+    "selectScope": "Scope (modules and routines)",
+    "routineCount": "{{standard}} standard · {{extra}} extra",
+    "toggleRoutines": "Show routines",
+    "noRoutines": "No routines in this module.",
+    "noModules": "No modules in the catalog.",
+    "extra": "extra",
+    "multipliers": "Multipliers",
+    "searchMultipliers": "Search multiplier...",
+    "noMultipliers": "No active multipliers.",
+    "breakdown": "Price breakdown",
+    "total": "Proposal total",
+    "effectiveHours": "Effective hours (with per-unit increment): {{hours}}",
+    "multiSegmentWarning": "Units from distinct segments — the CIGAM model recommends separate proposals. You may still generate, but review the scope.",
+    "saveDraft": "Save draft",
+    "saved": "Draft saved",
+    "draftStatus": "Draft — recalculates against current pricing",
+    "generate": "Generate proposal",
+    "generated": "Proposal generated",
+    "downloadPdf": "Download PDF",
+    "generatedVersion": "Proposal generated (v{{version}}) — frozen",
+    "confirmGenerateTitle": "Generate proposal?",
+    "confirmGenerate": "This freezes scope, pricing and contract blocks in this version. Future hour-rate changes won't affect this proposal."
   }
 }

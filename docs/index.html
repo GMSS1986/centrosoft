@@ -48,6 +48,7 @@
     <a href="#conhecimento">Conhecimento (F3)</a>
     <a href="#comercial">Comercial (F4)</a>
     <a href="#crm">CRM (F5a)</a>
+    <a href="#escopo">Escopo + Preço + PDF (F5b·c)</a>
     <a href="#estender">Como estender</a>
     <a href="#operacao">Operação</a>
   </nav>
@@ -251,6 +252,41 @@
         <strong>não bloqueia</strong>.</p>
       <p class="note">Excluir uma etapa com oportunidades é bloqueado (409) para não deixar card órfão;
         excluir a oportunidade faz soft delete em cascata nas suas unidades.</p>
+    </section>
+
+    <section id="escopo">
+      <h2>Escopo + Motor de preço + PDF (F5b · F5c)</h2>
+      <p>Segunda fatia da F5 — é o <strong>coração determinístico que substitui o Excel</strong>. A partir de
+        uma oportunidade, monta-se o escopo e calcula-se o preço com cada parcela explicável, congelando tudo
+        num <strong>snapshot</strong> (<code>ProposalScope</code>, decisão #10).</p>
+      <p>Na montagem, marcar um <strong>módulo</strong> já inclui suas rotinas <code>standard</code>; as
+        <code>extra</code> entram por marcação individual. O snapshot em <code>lines[]</code> grava cada rotina
+        resolvida do catálogo (código, nome, horas), para o preço não depender de edições posteriores.</p>
+      <p>O <strong>motor</strong> (<code>services/pricing.service.ts</code>) é uma <strong>função pura
+        determinística</strong>: soma as horas → aplica o <strong>incremento por unidade/CNPJ</strong> (1ª
+        adicional +10%, demais +5%) → <strong>consultoria</strong> (horas × taxa-hora) → <strong>GP</strong>
+        (horas × %GP × taxa-hora GP) → <strong>multiplicadores opcionais</strong> por cima. Devolve
+        <code>totals</code> e um <code>breakdown</code> com a origem de cada parcela — a UI mostra a
+        decomposição, nada é caixa-preta.</p>
+      <p>Enquanto <code>draft</code>, <code>recalculate</code> roda o motor sobre a <code>PricingConfig</code> e
+        o número de <code>ClientUnit</code> vigentes. <code>generate</code> congela o preço
+        (<code>pricingSnapshot</code>) e os blocos contratuais ativos (<code>templatesSnapshot</code>),
+        incrementa a <code>version</code> e trava a proposta (<code>generated</code> rejeita PATCH/recalc com
+        409). O <strong>aviso multi-segmento</strong> reaproveita a checagem da F5a — avisa, não bloqueia.</p>
+      <p>Front em <code>routes/crm/scope-builder.tsx</code> (acessível pelo detalhe da oportunidade) com
+        <code>ScopeModulePicker</code>, <code>PriceBreakdown</code>, <code>MultiSegmentWarning</code> e
+        <code>GenerateProposalBar</code>.</p>
+      <h3>PDF da proposta (F5c)</h3>
+      <p>Uma proposta <code>generated</code> vira PDF por <code>POST /proposal-scopes/:id/pdf</code> (rascunho
+        recusa com 400). O <code>services/pdf.service.ts</code> separa a montagem do HTML — uma
+        <strong>função pura</strong> que desenha cabeçalho, tabela de escopo, decomposição de preço e os
+        blocos contratuais do <code>templatesSnapshot</code> — da renderização via <strong>Puppeteer</strong>.
+        Para não pagar o custo de lançar o Chromium a cada requisição, <code>utils/browser.ts</code> mantém um
+        <strong>browser singleton</strong> (lançado lazy, reusado, fechado no shutdown). No client,
+        <code>useDownloadProposalPdf</code> baixa o blob e o botão <em>Baixar PDF</em> aparece na barra quando
+        a proposta está congelada. Com isso a <strong>F5 fecha o marco "substitui o Excel"</strong>.</p>
+      <p class="note">Puppeteer é a primeira dependência "pesada" do server — baixa um Chromium (~150 MB) na
+        instalação (<code>npx -w apps/server puppeteer browsers install chrome</code> se o postinstall for bloqueado).</p>
     </section>
 
     <section id="estender">

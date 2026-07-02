@@ -219,3 +219,75 @@ export interface ClientUnitDTO {
   createdAt: string;
   updatedAt: string;
 }
+
+// F5b — Escopo + Motor de preço: ProposalScope (snapshot da proposta, decisão #10)
+export type ProposalScopeStatus = 'draft' | 'generated'; // draft recalcula; generated é imutável
+
+// Linha do escopo = snapshot dos dados da rotina no momento da montagem.
+export interface ScopeLine {
+  routine: string; // ref Routine
+  code: string;
+  name: string;
+  scopeType: ScopeType; // standard (do módulo) ou extra (marcada individualmente)
+  hours: number;
+}
+
+// Multiplicador aplicado (snapshot do nome/fator para a proposta ficar explicável).
+export interface AppliedMultiplier {
+  multiplier: string; // ref Multiplier
+  name: string;
+  factor: number;
+}
+
+// Cópia da PricingConfig usada no cálculo + nº de unidades/CNPJ contadas.
+export interface PricingSnapshot {
+  hourRateConsulting: number;
+  hourRateGP: number;
+  gpPercent: number;
+  unitIncrementFirst: number;
+  unitIncrementNext: number;
+  units: number; // nº de ClientUnit da oportunidade no momento do cálculo
+}
+
+// Bloco contratual (premissas/não-escopo/cliente-padrão) congelado na geração.
+export interface TemplateSnapshot {
+  kind: TemplateKind;
+  version: number;
+  title: string;
+  body: string;
+}
+
+export interface ScopeTotals {
+  baseHours: number; // Σ horas das rotinas selecionadas
+  effectiveHours: number; // baseHours × fator de incremento por unidade
+  consultingValue: number; // effectiveHours × taxa-hora consultoria
+  gpHours: number; // effectiveHours × %GP
+  gpValue: number; // gpHours × taxa-hora GP
+  multipliersValue: number; // Σ dos deltas dos multiplicadores opcionais
+  value: number; // valor final da proposta
+}
+
+// Parcela da decomposição explicável (UI mostra origem × valor).
+export interface BreakdownItem {
+  label: string; // rótulo da parcela
+  origin: 'hours' | 'unit-increment' | 'consulting' | 'gp' | 'multiplier'; // origem
+  detail: string; // explicação curta (fórmula/insumo)
+  value: number; // horas (origin='hours') ou R$ nas demais
+}
+
+export interface ProposalScopeDTO {
+  _id: string;
+  company: string;
+  opportunity: string; // ref Opportunity
+  name: string;
+  status: ProposalScopeStatus;
+  version: number; // 0 = rascunho; +1 a cada geração
+  lines: ScopeLine[];
+  appliedMultipliers: AppliedMultiplier[];
+  pricingSnapshot: PricingSnapshot;
+  templatesSnapshot: TemplateSnapshot[];
+  totals: ScopeTotals;
+  breakdown: BreakdownItem[];
+  createdAt: string;
+  updatedAt: string;
+}

@@ -231,7 +231,7 @@ multiplicadores opcionais e as dimensões regime/segmento.
 
 ---
 
-### F5 — CRM + Escopo + Precificador + PDF ⬜  *(marco: substitui o Excel)*
+### F5 — CRM + Escopo + Precificador + PDF ✅  *(marco: substitui o Excel)*
 
 **Objetivo:** pipeline de oportunidade, montagem de escopo (seleção manual de módulos/rotinas),
 **motor de preço real** e geração da proposta em PDF. Replica fielmente o `.xlsm`, **sem IA**.
@@ -259,7 +259,14 @@ catálogo F1. Muda-se o processo comercial sem desenvolvimento.
 **Frontend:** admin do **Funil** (criar/reordenar) · **Kanban** (colunas = etapas, arrastar card muda `stage`) ·
 detalhe da oportunidade com gestão de CNPJs. **Depende de:** F4 (enums `Segment`/`TaxRegime`).
 
-#### F5b — Escopo + Motor de preço ⬜
+#### F5b — Escopo + Motor de preço ✅
+
+> **Concluída (jul/2026).** `ProposalScope` (snapshot — decisão #10) + `services/pricing.service.ts`
+> (**motor puro determinístico**: Σ horas → incremento por unidade → consultoria → GP → multiplicadores,
+> com `breakdown` explicável). Montar módulo inclui rotinas `standard`; `extra` individuais. `recalculate`
+> (só rascunho) roda sobre `PricingConfig`/`ClientUnit` vigentes; `generate` congela `pricingSnapshot` +
+> `templatesSnapshot` e trava (`generated` → 409). Aviso multi-segmento reaproveita a F5a (avisa, não bloqueia).
+> Front em `routes/crm/scope-builder.tsx` + `components/crm/`. Refletida em `reference.md` + `index.html`. Build verde.
 
 **Model**
 - `ProposalScope` (**snapshot**, decisão #10): `company`(ref,idx) · `opportunity`(ref) ·
@@ -281,14 +288,20 @@ detalhe da oportunidade com gestão de CNPJs. **Depende de:** F4 (enums `Segment
 **Frontend:** montagem de escopo (seleção módulo/rotina, padrão/extra, multiplicadores) · decomposição
 de preço · aviso multi-segmento. **Depende de:** F5a, F4 (preço/multiplicadores/templates), F1/F2 (dados).
 
-#### F5c — PDF ⬜
+#### F5c — PDF ✅
+
+> **Concluída (jul/2026).** `POST /proposal-scopes/:id/pdf` gera o PDF do snapshot **congelado** (só em
+> `generated` → senão 400). `services/pdf.service.ts` separa `renderProposalHtml` (**função pura**) da
+> renderização via **Puppeteer**; `utils/browser.ts` mantém um **browser singleton** (Chromium lazy,
+> fechado no shutdown). Client: `useDownloadProposalPdf` (blob) + botão **Baixar PDF** no
+> `GenerateProposalBar`. Refletida em `reference.md` + `index.html`. Build verde; smoke test OK (PDF válido).
 
 **Infra nova:** **Puppeteer** (HTML→PDF, decisão jul/2026 — fidelidade visual máxima).
 **Service:** `services/pdf.service.ts` (template HTML → PDF), embutindo `templatesSnapshot`
 (premissas/não-escopo/cliente-padrão). **Endpoint:** `POST /api/proposal-scopes/:id/pdf`.
 **Frontend:** gerar/baixar + preview. **Depende de:** F5b.
 
-**Done (F5):** proposta gerada igual ao Excel, com preço explicável e snapshot; doc sincronizada.
+**Done (F5):** proposta gerada igual ao Excel, com preço explicável e snapshot; doc sincronizada. ✅
 
 ---
 
@@ -382,7 +395,7 @@ e indicadores comerciais.
 
 ```
 F1 ✅ ─→ F2 ✅ ─→ F3 ✅ ─┐
-            └→ F4 ✅┴→ F5 ─→ F6   (MVP vendável = F1→F6)
+            └→ F4 ✅┴→ F5 ✅ ─→ F6   (MVP vendável = F1→F6)
                         │     └────────→ F9 ─→ (parte F10)
                         └→ F7 ─→ F8
                             └──→ F9

@@ -311,5 +311,32 @@
     "regime_simples": "Simples",
     "regime_presumido": "Lucro Presumido",
     "regime_real": "Lucro Real"
+  },
+  "scope": {
+    "title": "Montagem de escopo",
+    "openBuilder": "Montar escopo / proposta",
+    "defaultName": "Proposta — {{client}}",
+    "selectScope": "Escopo (módulos e rotinas)",
+    "routineCount": "{{standard}} padrão · {{extra}} extra",
+    "toggleRoutines": "Ver rotinas",
+    "noRoutines": "Sem rotinas neste módulo.",
+    "noModules": "Nenhum módulo cadastrado no catálogo.",
+    "extra": "extra",
+    "multipliers": "Multiplicadores",
+    "searchMultipliers": "Buscar multiplicador...",
+    "noMultipliers": "Nenhum multiplicador ativo.",
+    "breakdown": "Decomposição do preço",
+    "total": "Total da proposta",
+    "effectiveHours": "Horas efetivas (com incremento por unidade): {{hours}}",
+    "multiSegmentWarning": "Unidades de ramos distintos — o modelo CIGAM recomenda propostas separadas. Você pode gerar mesmo assim, mas revise o escopo.",
+    "saveDraft": "Salvar rascunho",
+    "saved": "Rascunho salvo",
+    "draftStatus": "Rascunho — recalcula sobre o preço vigente",
+    "generate": "Gerar proposta",
+    "generated": "Proposta gerada",
+    "downloadPdf": "Baixar PDF",
+    "generatedVersion": "Proposta gerada (v{{version}}) — congelada",
+    "confirmGenerateTitle": "Gerar proposta?",
+    "confirmGenerate": "Isto congela escopo, preço e blocos contratuais nesta versão. Alterações futuras de hora-base não afetarão esta proposta."
   }
 }

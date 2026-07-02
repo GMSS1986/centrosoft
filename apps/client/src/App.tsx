@@ -29,6 +29,7 @@ import { CrmBoardPage } from './routes/crm/index';
 import { FunnelPage } from './routes/crm/funnel';
 import { OpportunityFormPage } from './routes/crm/opportunity-form-page';
 import { OpportunityDetailPage } from './routes/crm/opportunity-detail';
+import { ScopeBuilderPage } from './routes/crm/scope-builder';
 import { SectorsPage } from './routes/sectors/index';
 import { SectorFormPage } from './routes/sectors/form';
 
@@ -84,6 +85,7 @@ export default function App() {
               <Route path="/crm/funnel" element={<FunnelPage />} />
               <Route path="/crm/opportunities/new" element={<OpportunityFormPage />} />
               <Route path="/crm/opportunities/:id" element={<OpportunityDetailPage />} />
+              <Route path="/crm/opportunities/:id/scope" element={<ScopeBuilderPage />} />
             </Route>
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Routes>

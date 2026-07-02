@@ -16,6 +16,7 @@ import { multiplierRoutes } from './routes/multiplier.routes.js';
 import { pipelineStageRoutes } from './routes/pipeline-stage.routes.js';
 import { opportunityRoutes } from './routes/opportunity.routes.js';
 import { clientUnitRoutes } from './routes/client-unit.routes.js';
+import { proposalScopeRoutes } from './routes/proposal-scope.routes.js';
 
 export async function buildApp() {
   const app = Fastify({
@@ -57,6 +58,8 @@ export async function buildApp() {
   await app.register(pipelineStageRoutes, { prefix: '/api/pipeline-stages' });
   await app.register(opportunityRoutes, { prefix: '/api/opportunities' });
   await app.register(clientUnitRoutes, { prefix: '/api/client-units' });
+  // F5b — Escopo + Motor de preço: ProposalScope (snapshot da proposta)
+  await app.register(proposalScopeRoutes, { prefix: '/api/proposal-scopes' });
 
   return app;
 }

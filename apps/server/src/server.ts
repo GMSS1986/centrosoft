@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { env } from './config/env.js';
 import { buildApp } from './app.js';
+import { closeBrowser } from './utils/browser.js';
 
 async function main() {
   // 1. Conecta no MongoDB
@@ -22,6 +23,7 @@ main().catch((err) => {
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, async () => {
     console.log(`[server] ${signal} recebido, encerrando...`);
+    await closeBrowser();
     await mongoose.disconnect();
     process.exit(0);
   });

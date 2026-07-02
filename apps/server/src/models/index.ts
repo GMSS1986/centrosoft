@@ -12,3 +12,4 @@ export { Multiplier, type IMultiplier } from './multiplier.js';
 export { PipelineStage, type IPipelineStage } from './pipeline-stage.js';
 export { Opportunity, type IOpportunity } from './opportunity.js';
 export { ClientUnit, type IClientUnit } from './client-unit.js';
+export { ProposalScope, type IProposalScope } from './proposal-scope.js';

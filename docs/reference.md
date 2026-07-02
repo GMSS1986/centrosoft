@@ -10,7 +10,7 @@
 | `reference.md` (este) | FATOS densos do estado **atual**: endpoints, models, env, quirks |
 | `index.html` | Narrativa para humanos (arquitetura, fluxos) — abrir no navegador |
 | `padroes-ui.md` | Decisões de UI/UX acordadas (P1–P3); regra inegociável é promovida ao `CLAUDE.md` |
-| `plano-implementacao.md` | Roadmap das 10 fases do CIGAM Scope Manager (estado **planejado**; F1–F4 e F5a implementadas) |
+| `plano-implementacao.md` | Roadmap das 10 fases do CIGAM Scope Manager (estado **planejado**; F1–F5 implementadas) |
 | `roteiro-testes.md` | Checklist manual de QA das fases entregues (guia de sessão de testes) |
 | `scope-manager-visao.html` | Visão do produto (CIGAM Scope Manager) — abrir no navegador |
 | `assets/` | Imagens de referência (telas-padrão, menu, logo) usadas pelos docs |
@@ -68,6 +68,10 @@ Validadas com Zod em `apps/server/src/config/env.ts` — processo aborta se inv�
 | POST | `/pipeline-stages/reorder` | sim | `pipelineStageService.reorder` (body `{ ids: [] }` → `order` = índice) |
 | GET · POST · GET · PATCH · DELETE | `/opportunities` · `/opportunities/:id` | sim | `opportunityService.*` (PATCH move de etapa registra `history`; DELETE = soft + cascata nas unidades) |
 | GET · POST · GET · PATCH · DELETE | `/client-units` · `/client-units/:id` | sim | `clientUnitService.*` (list exige `?opportunityId=`; DELETE = soft) |
+| GET · POST · GET · PATCH · DELETE | `/proposal-scopes` · `/proposal-scopes/:id` | sim | `proposalScopeService.*` (list aceita `?opportunityId=`; PATCH só em rascunho, gerado é imutável → 409; DELETE = soft) |
+| POST | `/proposal-scopes/:id/recalculate` | sim | `proposalScopeService.recalculate` (roda o motor sobre config/unidades vigentes; só rascunho) |
+| POST | `/proposal-scopes/:id/generate` | sim | `proposalScopeService.generate` (congela snapshot + templates ativos; `version`+1; status `generated`) |
+| POST | `/proposal-scopes/:id/pdf` | sim | `pdfService.generateProposalPdf` (só em `generated` → senão 400; devolve `application/pdf`) |
 | GET | `/health` | não | — |
 
 ## Models (MongoDB)
@@ -100,6 +104,27 @@ Validadas com Zod em `apps/server/src/config/env.ts` — processo aborta se inv�
 | `PipelineStage` (F5a) | `company` (ref, index), `name`, `order` (coluna no Kanban), `isWon` (bool), `isLost` (bool), `is_deleted` |
 | `Opportunity` (F5a) | `company` (ref, index), `clientName`, `owner` (ref User), `stage` (ref PipelineStage, index), `history` (subdoc[] {type, from, to, at}), `is_deleted` |
 | `ClientUnit` (F5a) | `company` (ref, index), `opportunity` (ref, index), `cnpj`, `ie`, `uf`, `segment` (Segment), `taxRegime` (TaxRegime), `is_deleted` |
+| `ProposalScope` (F5b) | `company` (ref, index), `opportunity` (ref, index), `name`, `status` (draft/generated), `version` (0=rascunho), `lines` (subdoc[] {routine, code, name, scopeType, hours}), `appliedMultipliers` (subdoc[] {multiplier, name, factor}), `pricingSnapshot` ({rates, gpPercent, incrementos, units}), `templatesSnapshot` (subdoc[] {kind, version, title, body}), `totals`, `breakdown` (subdoc[] {label, origin, detail, value}), `is_deleted` |
+
+> **F5b — Escopo + Motor de preço:** `ProposalScope` é o **snapshot da proposta** (decisão #10).
+> Montagem: marcar um **módulo** inclui suas rotinas `standard`; `extra` entram individualmente
+> (o snapshot em `lines[]` grava cada rotina resolvida do catálogo). O **motor** (`services/pricing.service.ts`,
+> **função pura determinística**) faz `Σ horas → incremento por unidade/CNPJ → consultoria (horas×taxa) →
+> GP (horas×%GP×taxaGP) → multiplicadores opcionais`, devolvendo `totals` + `breakdown` (decomposição
+> explicável, cada parcela com origem). Enquanto `draft`, `recalculate` roda o motor sobre a `PricingConfig`
+> e o nº de `ClientUnit` vigentes; `generate` congela `pricingSnapshot` + `templatesSnapshot` (templates
+> `active` de cada kind), incrementa `version` e trava (`generated` → PATCH/recalc 409). Aviso multi-segmento
+> (decisão #11) reaproveita a checagem de `ClientUnit` da F5a — **avisa, não bloqueia**. UI em
+> `routes/crm/scope-builder.tsx` (acessível pelo detalhe da oportunidade) + `components/crm/`
+> (`ScopeModulePicker`, `PriceBreakdown`, `MultiSegmentWarning`, `GenerateProposalBar`).
+
+> **F5c — PDF da proposta:** `POST /proposal-scopes/:id/pdf` gera o PDF do snapshot **congelado** (só
+> em `generated`; rascunho → 400). `services/pdf.service.ts` separa `renderProposalHtml` (**função pura**,
+> HTML+CSS inline a partir de `lines`/`breakdown`/`totals`/`templatesSnapshot`) da renderização via
+> **Puppeteer**. `utils/browser.ts` mantém um **browser singleton** (Chromium lançado lazy, reusado entre
+> requisições; fechado no graceful shutdown de `server.ts`). No client, `useDownloadProposalPdf` baixa o blob
+> (`responseType:'blob'`) e o `GenerateProposalBar` exibe **Baixar PDF** quando a proposta está gerada.
+> **Fecha a F5 (marco "substitui o Excel").**
 
 > **F5a — CRM:** funil é **cadastro dinâmico** (`PipelineStage`, sem seed — admin cria/reordena as
 > colunas; `isWon`/`isLost` marcam etapas terminais). `Opportunity` referencia a etapa (não enum) e loga
@@ -178,6 +203,7 @@ Em **drill-down** (subnível), o `PageHeader` recebe `back` (ex.: subáreas de u
 | Build | `npm run build` = shared → server → client (nesta ordem) |
 | Backend ESM | imports relativos com extensão **`.js`** obrigatória |
 | Alias `@/` → src | só no client |
+| **Puppeteer (F5c)** | dep do server; baixa um Chromium (~150 MB). Se o `postinstall` for bloqueado, rodar `npx -w apps/server puppeteer browsers install chrome`. Browser singleton em `utils/browser.ts` |
 
 ## F2 — Importador do escopo (`.xlsm`) — bootstrap único
 
