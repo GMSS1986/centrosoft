@@ -142,6 +142,9 @@ Validadas com Zod em `apps/server/src/config/env.ts` — processo aborta se inv�
 > respostas* segue como reset autoritativo (substitui); *Refinar com IA* como refinamento sob demanda (LLM).
 > UI: **árvore de escopo** (`InterviewScopeTree`) no painel — rotinas do rascunho agrupadas por **módulo**
 > (prefixo `MOD-\d+` do code → nome via `useModules`), colapsável, com horas por rotina/módulo (0 h visível).
+> O **montador manual** (`/opportunities/:id/scope`) carrega o mesmo rascunho; o `ScopeModulePicker` agora
+> exibe **badge de selecionadas** por módulo e **auto-expande** os módulos com seleção herdada (rotinas
+> `extra` da entrevista não marcam o módulo, então antes ficavam invisíveis).
 
 > **F6c — Polimento:** (1) **Perguntas closed sem LLM** — `GET /interviews/:id/questions` lista o snapshot
 > + estado de resposta; `POST /interviews/:id/answer` grava resposta `closed` de forma **determinística**

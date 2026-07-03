@@ -318,6 +318,7 @@
     "defaultName": "Proposta — {{client}}",
     "selectScope": "Escopo (módulos e rotinas)",
     "routineCount": "{{standard}} padrão · {{extra}} extra",
+    "selectedCount": "{{n}} selec.",
     "toggleRoutines": "Ver rotinas",
     "noRoutines": "Sem rotinas neste módulo.",
     "noModules": "Nenhum módulo cadastrado no catálogo.",

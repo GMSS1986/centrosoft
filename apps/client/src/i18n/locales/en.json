@@ -318,6 +318,7 @@
     "defaultName": "Proposal — {{client}}",
     "selectScope": "Scope (modules and routines)",
     "routineCount": "{{standard}} standard · {{extra}} extra",
+    "selectedCount": "{{n}} selected",
     "toggleRoutines": "Show routines",
     "noRoutines": "No routines in this module.",
     "noModules": "No modules in the catalog.",

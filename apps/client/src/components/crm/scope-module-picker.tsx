@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronRight } from 'lucide-react';
 import type { ModuleDTO, RoutineDTO } from '@app/shared';
@@ -27,6 +27,20 @@ export function ScopeModulePicker({ modules, routines, selected, onChange, disab
     }
     return map;
   }, [routines]);
+
+  // Ao carregar uma seleção herdada (ex.: escopo montado na entrevista, muitas vezes só de rotinas
+  // `extra` que não marcam o módulo), abre uma vez os módulos que têm rotina selecionada — senão a
+  // seleção fica invisível sob módulos recolhidos.
+  const autoExpanded = useRef(false);
+  useEffect(() => {
+    if (autoExpanded.current || selected.length === 0 || routines.length === 0) return;
+    const withSel = new Set<string>();
+    for (const r of routines) if (sel.has(r._id)) withSel.add(r.module);
+    if (withSel.size) {
+      setExpanded((prev) => new Set([...prev, ...withSel]));
+      autoExpanded.current = true;
+    }
+  }, [selected, routines, sel]);
 
   const emit = (next: Set<string>) => onChange([...next]);
 
@@ -59,6 +73,7 @@ export function ScopeModulePicker({ modules, routines, selected, onChange, disab
         {modules.map((m) => {
           const g = byModule.get(m._id) ?? { standard: [], extra: [] };
           const moduleChecked = g.standard.length > 0 && g.standard.every((r) => sel.has(r._id));
+          const selCount = [...g.standard, ...g.extra].filter((r) => sel.has(r._id)).length;
           const isOpen = expanded.has(m._id);
           return (
             <div key={m._id} className="rounded-[8px] border border-[var(--border)]">
@@ -79,6 +94,11 @@ export function ScopeModulePicker({ modules, routines, selected, onChange, disab
                   className="h-4 w-4 accent-[var(--accent)]"
                 />
                 <span className="flex-1 text-[0.875rem] font-medium text-[var(--text-primary)]">{m.name}</span>
+                {selCount > 0 && (
+                  <span className="rounded-[4px] bg-[var(--accent)] px-1.5 py-0.5 text-[0.6875rem] font-semibold text-white">
+                    {t('scope.selectedCount', { n: selCount })}
+                  </span>
+                )}
                 <span className="text-[0.75rem] text-[var(--text-muted)]">
                   {t('scope.routineCount', { standard: g.standard.length, extra: g.extra.length })}
                 </span>
