@@ -72,7 +72,42 @@ Ao longo de tudo:
 
 ---
 
-## 6. Transversais
+## 6. F6 — Entrevista IA · menu **CRM → oportunidade → Entrevista IA**
+
+> **Pré-requisitos:** questionário **publicado** (F3) com ao menos 1 pergunta **closed**; uma
+> **oportunidade** (F5a). Abrir a oportunidade → botão **Entrevista IA**. (Sem questionário publicado
+> a tela mostra o aviso de "publique um questionário" — 400 esperado.)
+
+### 6.1 Chat + custo (F6a)
+- [ ] Enviar a 1ª mensagem → o agente responde em **streaming**; a mensagem aparece **uma vez** (sem duplicar).
+- [ ] Após o 1º turno, o header mostra **`US$ x.xx / 2.00`** (custo acumulado vs teto).
+- [ ] Continuar até o custo passar de `2.00` → chat **pausa** com aviso de teto atingido.
+
+### 6.2 Perguntas objetivas — closed sem LLM (F6c)
+- [ ] Painel lateral **"Perguntas objetivas"** lista as perguntas `closed`. Responder uma + **Salvar** →
+      toast, aparece o **check**, e o **custo no header NÃO sobe** (não chamou a IA).
+- [ ] Recarregar a página → a resposta persiste (check permanece).
+
+### 6.3 Contradições (F6c)
+- [ ] No chat, afirme algo (ex.: *"temos 3 filiais"*); no turno seguinte, contradiga
+      (*"na verdade é matriz única, só 1 filial"*) → surge o card **⚠️ Possível contradição** no chat.
+
+### 6.4 Anexos por resposta (F6c)
+- [ ] Numa pergunta objetiva, clicar no **clipe** → escolher um arquivo → chip com o nome do arquivo.
+- [ ] Clicar no chip → **baixa** o arquivo. Clicar no **x** → remove (chip some).
+- [ ] Tentar um arquivo **> 10 MB** → erro (413).
+
+### 6.5 Escopo em tempo real + auto-preço (F6b + F6c)
+- [ ] A cada resposta (formulário ou chat), o painel **"Escopo em construção"** atualiza sozinho.
+- [ ] **Para ver rotinas entrarem no escopo:** a pergunta precisa ter **Rotina sugerida**. Configure na
+      **Base de Conhecimento → Perguntas** (defina a rotina), **republique** o questionário, refaça a
+      entrevista e responda essa pergunta → a rotina aparece no escopo **automaticamente** (soma, não remove).
+- [ ] **Montar pelas respostas** = refaz o escopo do zero (reset). **Refinar com IA** = agente precificador
+      (busca rotinas no catálogo; **custo entra no teto**).
+
+---
+
+## 7. Transversais
 
 - [ ] **Logout** e login de novo → sessão persiste via token.
 - [ ] Recarregar a página em qualquer rota → continua logado.
