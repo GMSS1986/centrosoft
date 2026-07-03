@@ -41,13 +41,20 @@ export async function interviewRoutes(app: FastifyInstance) {
     if (!snap) return reply.code(400).send({ error: 'Pergunta fora do questionário da entrevista' });
     if (snap.type !== 'closed') return reply.code(400).send({ error: 'Perguntas consultivas são respondidas pela conversa' });
 
-    return answerService.upsert({
+    const answer = await answerService.upsert({
       companyId,
       opportunityId,
       questionId,
       questionnaireVersion: interview.questionnaireVersion,
       value,
     });
+    // Auto-preço (aditivo): mantém o escopo rascunho em dia com as respostas. Best-effort.
+    try {
+      await pricerService.autoSyncScope(companyId, opportunityId);
+    } catch (err) {
+      app.log.error(err);
+    }
+    return answer;
   });
 
   // Monta/atualiza o escopo (rascunho) a partir das respostas capturadas na entrevista (F6b —
@@ -192,6 +199,15 @@ export async function interviewRoutes(app: FastifyInstance) {
       interview.outputTokens += result.outputTokens;
       interview.costUsd += result.costUsd;
       await interview.save();
+
+      // Auto-preço (aditivo) quando o turno gravou respostas. Best-effort — não derruba a resposta.
+      if (result.recorded.length) {
+        try {
+          await pricerService.autoSyncScope(companyId, opportunityId);
+        } catch (err) {
+          app.log.error(err);
+        }
+      }
 
       const ceilingReached = interview.costUsd >= env.AI_COST_CEILING_USD;
       send({ type: 'done', costUsd: interview.costUsd, ceilingUsd: env.AI_COST_CEILING_USD, ceilingReached });

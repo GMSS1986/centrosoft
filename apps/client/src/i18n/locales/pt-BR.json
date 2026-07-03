@@ -361,6 +361,7 @@
     "attach": "Anexar arquivo",
     "attachSaved": "Anexo enviado",
     "download": "Baixar",
-    "removeAttachment": "Remover anexo"
+    "removeAttachment": "Remover anexo",
+    "autoScopeHint": "Atualiza sozinho a cada resposta (soma rotinas). \"Montar pelas respostas\" refaz do zero; \"Refinar com IA\" usa o agente."
   }
 }

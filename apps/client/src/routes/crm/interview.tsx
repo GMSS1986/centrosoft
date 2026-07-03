@@ -68,6 +68,8 @@ export function InterviewPage() {
         setCeilingReached(!!ev.ceilingReached);
         setSending(false);
         qc.invalidateQueries({ queryKey: ['interview', id] });
+        qc.invalidateQueries({ queryKey: ['proposal-scopes'] }); // auto-preço após respostas do chat
+        qc.invalidateQueries({ queryKey: ['interview-questions', id] }); // respostas gravadas pelo agente
       } else if (ev.type === 'error') {
         toast.error(ev.message || t('common.error'));
         liveRef.current = '';

@@ -49,6 +49,8 @@ export function InterviewScopePanel({ opportunityId }: { opportunityId: string }
         </div>
       </div>
 
+      <p className="text-[0.6875rem] text-[var(--text-muted)]">{t('interview.autoScopeHint')}</p>
+
       {draft ? (
         <PriceBreakdown scope={draft} />
       ) : (

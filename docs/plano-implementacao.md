@@ -331,7 +331,9 @@ monta/atualiza o escopo em tempo real sobre o motor do F5.
 > `search_routines` (busca no catálogo, sem despejar as ~1.286 rotinas), `select_routines`, `set_multipliers`;
 > o custo entra no teto por oportunidade. UI: painel `InterviewScopePanel` (*Montar pelas respostas* +
 > *Refinar com IA*). **Smoke real OK**: o agente buscou e selecionou só as rotinas fiscais (NF-e + ICMS),
-> descartando folha. Gatilho **sob demanda** (automático após cada resposta = evolução opcional na F6c).
+> descartando folha. **Auto-preço (F6c):** `autoSyncScope` roda a cada resposta (form + chat) e
+> **acrescenta** rotinas implicadas ao rascunho (união, não-destrutivo); determinístico, sem custo.
+> *Montar pelas respostas* = reset autoritativo; *Refinar com IA* = LLM sob demanda.
 
 #### F6c — Polimento ✅
 
@@ -344,6 +346,8 @@ monta/atualiza o escopo em tempo real sobre o motor do F5.
 > (4) **Anexos por resposta** — `@fastify/multipart` + `utils/storage.ts` (storage local por `UPLOAD_DIR`,
 > trocável por S3; key `<uuid>__<nome>` validada anti path-traversal). Endpoints upload/download/delete
 > escopados por empresa; UI de anexos nas linhas das perguntas objetivas. Smoke E2E verde.
+> (5) **Auto-preço** — `pricerService.autoSyncScope` a cada resposta (form + chat) acrescenta as rotinas
+> implicadas ao rascunho (união, **não-destrutivo**), determinístico e sem custo; smoke E2E verde.
 > Docs `reference.md` + `index.html` sincronizados. Build verde.
 
 **Models**

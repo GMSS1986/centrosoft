@@ -9,6 +9,18 @@ import { runPricerAgent, type RoutineHit } from '../ai/pricer.js';
 // Escapa um termo para uso seguro dentro de RegExp (busca de rotinas do agente).
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+// Rotinas implicadas pelas respostas capturadas: cada pergunta respondida → sua `suggestedRoutine`
+// (da versão publicada usada pela entrevista). Base comum do build (substitui) e do autoSync (soma).
+async function impliedRoutineIds(companyId: string, opportunityId: string, questionnaireId: unknown): Promise<string[]> {
+  const questionnaire = await Questionnaire.findOne({ _id: questionnaireId, company: companyId, is_deleted: false });
+  const suggested = new Map<string, string>();
+  for (const q of questionnaire?.questionsSnapshot ?? []) {
+    if (q.suggestedRoutine) suggested.set(String(q.question), String(q.suggestedRoutine));
+  }
+  const answers = await answerService.list(companyId, opportunityId);
+  return [...new Set(answers.map((a) => suggested.get(String(a.question))).filter((r): r is string => !!r))];
+}
+
 // Camada determinística da F6b: monta/atualiza o ProposalScope rascunho a partir das respostas
 // já capturadas na entrevista, mapeando cada pergunta respondida → sua `suggestedRoutine` (F3).
 // Não usa LLM nem o catálogo inteiro no prompt — é a base sobre a qual o agente precificador
@@ -21,22 +33,8 @@ export const pricerService = {
       throw Object.assign(new Error('Inicie a entrevista antes de montar o escopo'), { statusCode: 400 });
     }
 
-    // Mapa pergunta → rotina sugerida (da versão publicada usada pela entrevista).
-    const questionnaire = await Questionnaire.findOne({
-      _id: interview.questionnaire,
-      company: companyId,
-      is_deleted: false,
-    });
-    const suggested = new Map<string, string>();
-    for (const q of questionnaire?.questionsSnapshot ?? []) {
-      if (q.suggestedRoutine) suggested.set(String(q.question), String(q.suggestedRoutine));
-    }
-
-    // Rotinas derivadas das perguntas respondidas (únicas, ignorando as sem rotina ligada).
-    const answers = await answerService.list(companyId, opportunityId);
-    const routineIds = [
-      ...new Set(answers.map((a) => suggested.get(String(a.question))).filter((r): r is string => !!r)),
-    ];
+    // Rotinas derivadas das perguntas respondidas (substitui a seleção do rascunho — reset autoritativo).
+    const routineIds = await impliedRoutineIds(companyId, opportunityId, interview.questionnaire);
 
     // Atualiza o rascunho existente da oportunidade ou cria um novo (recalcula o preço).
     const scopes = await proposalScopeService.list(companyId, opportunityId);
@@ -51,6 +49,28 @@ export const pricerService = {
       name: 'Proposta (entrevista)',
       routineIds,
     });
+  },
+
+  // Sync automático (F6c — evolução): a cada resposta capturada, ACRESCENTA ao rascunho as rotinas
+  // implicadas (união, não-destrutivo — nunca remove seleção manual/IA). Determinístico, sem custo.
+  // No-op se não há entrevista, nada implicado ainda, ou nada novo a somar.
+  async autoSyncScope(companyId: string, opportunityId: string): Promise<IProposalScope | null> {
+    const interview = await interviewService.get(companyId, opportunityId);
+    if (!interview) return null;
+
+    const implied = await impliedRoutineIds(companyId, opportunityId, interview.questionnaire);
+    const scopes = await proposalScopeService.list(companyId, opportunityId);
+    const draft = scopes.find((s) => s.status === 'draft');
+
+    if (!draft) {
+      if (!implied.length) return null;
+      return proposalScopeService.create({ companyId, opportunityId, name: 'Proposta (entrevista)', routineIds: implied });
+    }
+
+    const existing = draft.lines.map((l) => String(l.routine));
+    const merged = [...new Set([...existing, ...implied])];
+    if (merged.length === existing.length) return draft as IProposalScope; // nada novo → sem update
+    return (await proposalScopeService.update(String(draft._id), companyId, { routineIds: merged })) as IProposalScope;
   },
 
   // Refina o escopo com o AGENTE LLM precificador: parte do escopo determinístico, busca rotinas

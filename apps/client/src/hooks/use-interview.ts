@@ -43,13 +43,16 @@ export function useInterviewQuestions(opportunityId: string) {
   });
 }
 
-// Captura determinística de uma resposta closed (sem LLM); invalida a lista de perguntas.
+// Captura determinística de uma resposta closed (sem LLM); invalida perguntas + escopo (auto-preço).
 export function useSaveAnswer(opportunityId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ questionId, value }: { questionId: string; value: string }) =>
       interviewApi.saveAnswer(opportunityId, questionId, value),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['interview-questions', opportunityId] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['interview-questions', opportunityId] });
+      qc.invalidateQueries({ queryKey: ['proposal-scopes'] }); // escopo sincroniza sozinho no backend
+    },
   });
 }
 

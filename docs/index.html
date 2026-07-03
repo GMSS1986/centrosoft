@@ -326,7 +326,11 @@
       <p>Por fim, <strong>anexos por resposta</strong>: cada pergunta objetiva aceita arquivos
         (<code>@fastify/multipart</code> + <code>utils/storage.ts</code>, storage local trocável por S3),
         guardados como <code>Answer.attachments</code> e servidos por download autenticado escopado por empresa.</p>
-      <p class="note">F6c completa. Precificação automática a cada resposta segue como evolução opcional.</p>
+      <p>E o <strong>escopo se atualiza sozinho</strong>: a cada resposta capturada (formulário ou chat),
+        <code>pricerService.autoSyncScope</code> <strong>acrescenta</strong> ao rascunho as rotinas implicadas
+        (união — não-destrutivo, preserva ajustes manuais/IA), determinístico e sem custo. Os botões
+        <em>Montar pelas respostas</em> (reset) e <em>Refinar com IA</em> (LLM) seguem disponíveis.</p>
+      <p class="note">F6c completa, incluindo o auto-preço a cada resposta.</p>
     </section>
 
     <section id="estender">

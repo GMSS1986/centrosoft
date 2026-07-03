@@ -76,7 +76,7 @@ Validadas com Zod em `apps/server/src/config/env.ts` — processo aborta se inv�
 | POST | `/proposal-scopes/:id/pdf` | sim | `pdfService.generateProposalPdf` (só em `generated` → senão 400; devolve `application/pdf`) |
 | GET | `/interviews/:opportunityId` | sim | `interviewService.getOrCreate` (cria a entrevista com saudação; 400 se não há questionário publicado) |
 | GET | `/interviews/:opportunityId/questions` | sim | `interviewService.listQuestions` (perguntas do snapshot + estado de resposta; alimenta o formulário objetivo das `closed`) |
-| POST | `/interviews/:opportunityId/answer` | sim | captura determinística de resposta `closed` (**sem LLM**, sem custo); valida no snapshot que é `closed`; consultivas → 400 |
+| POST | `/interviews/:opportunityId/answer` | sim | captura determinística de resposta `closed` (**sem LLM**, sem custo); valida no snapshot que é `closed`; consultivas → 400; dispara **auto-sync aditivo** do escopo (best-effort) |
 | POST | `/interviews/:opportunityId/answer/:questionId/attachment` | sim | **multipart** — grava o arquivo (storage local) e guarda a key em `Answer.attachments`; 413 se exceder `UPLOAD_MAX_BYTES` |
 | GET | `/interviews/:opportunityId/attachment/:key/download` | sim | stream do anexo (escopado por company — valida que a key pertence à oportunidade); 404 se não existe |
 | DELETE | `/interviews/:opportunityId/attachment/:key` | sim | remove o anexo do banco e do disco |
@@ -136,7 +136,10 @@ Validadas com Zod em `apps/server/src/config/env.ts` — processo aborta se inv�
 > (busca no catálogo, **não** despeja as ~1.286 rotinas no prompt), `select_routines`, `set_multipliers` —
 > para refinar a seleção; o custo entra no **teto por oportunidade**. UI: painel **"escopo em construção"**
 > (`InterviewScopePanel`) com botões *Montar pelas respostas* (determinístico) e *Refinar com IA* (agente).
-> **Gatilho:** sob demanda (automático após cada resposta fica como evolução opcional).
+> **Auto-preço:** `pricerService.autoSyncScope` roda a cada resposta capturada (via `POST /answer` e após
+> turnos do chat que gravam respostas) e **acrescenta** ao rascunho as rotinas implicadas (união —
+> **não-destrutivo**, nunca remove seleção manual/IA); determinístico, sem custo (best-effort). *Montar pelas
+> respostas* segue como reset autoritativo (substitui); *Refinar com IA* como refinamento sob demanda (LLM).
 
 > **F6c — Polimento:** (1) **Perguntas closed sem LLM** — `GET /interviews/:id/questions` lista o snapshot
 > + estado de resposta; `POST /interviews/:id/answer` grava resposta `closed` de forma **determinística**
