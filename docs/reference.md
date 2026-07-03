@@ -130,16 +130,19 @@ Validadas com Zod em `apps/server/src/config/env.ts` — processo aborta se inv�
 > (chat streaming) + `components/crm/chat-*`.
 
 > **F6b — Precificador:** duas camadas sobre o motor da F5. **(1) Determinística**
-> (`pricerService.buildScopeFromAnswers`, `POST /interviews/:id/build-scope`): mapeia cada pergunta
-> respondida → sua `suggestedRoutine` (F3), sem LLM. **(2) Agente LLM** (`ai/pricer.ts`,
+> (`pricerService.buildScopeFromAnswers`, `POST /interviews/:id/build-scope`): cada pergunta respondida →
+> sua `suggestedRoutine` (F3), e a rotina sugerida **ativa o módulo** — o escopo recebe **todas as `standard`
+> do módulo** (baseline, mesma semântica de "marcar módulo" no montador) + a própria sugerida (cobre `extra`);
+> sem LLM. **(2) Agente LLM** (`ai/pricer.ts`,
 > `POST /interviews/:id/price`): parte do escopo determinístico e usa **tool use** — `search_routines`
 > (busca no catálogo, **não** despeja as ~1.286 rotinas no prompt), `select_routines`, `set_multipliers` —
 > para refinar a seleção; o custo entra no **teto por oportunidade**. UI: painel **"escopo em construção"**
 > (`InterviewScopePanel`) com botões *Montar pelas respostas* (determinístico) e *Refinar com IA* (agente).
 > **Auto-preço:** `pricerService.autoSyncScope` roda a cada resposta capturada (via `POST /answer` e após
 > turnos do chat que gravam respostas) e **acrescenta** ao rascunho as rotinas implicadas (união —
-> **não-destrutivo**, nunca remove seleção manual/IA); determinístico, sem custo (best-effort). *Montar pelas
-> respostas* segue como reset autoritativo (substitui); *Refinar com IA* como refinamento sob demanda (LLM).
+> **não-destrutivo**, nunca remove seleção manual/IA); determinístico, sem custo (best-effort). Aplica a mesma
+> regra de módulo (rotina sugerida → todas as `standard` do módulo + a sugerida). *Montar pelas respostas* segue
+> como reset autoritativo (substitui); *Refinar com IA* como refinamento sob demanda (LLM).
 > UI: **árvore de escopo** (`InterviewScopeTree`) no painel — rotinas do rascunho agrupadas por **módulo**
 > (prefixo `MOD-\d+` do code → nome via `useModules`), colapsável, com horas por rotina/módulo (0 h visível).
 > O **montador manual** (`/opportunities/:id/scope`) carrega o mesmo rascunho; o `ScopeModulePicker` agora

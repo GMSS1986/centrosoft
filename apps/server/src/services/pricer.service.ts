@@ -9,8 +9,11 @@ import { runPricerAgent, type RoutineHit } from '../ai/pricer.js';
 // Escapa um termo para uso seguro dentro de RegExp (busca de rotinas do agente).
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-// Rotinas implicadas pelas respostas capturadas: cada pergunta respondida → sua `suggestedRoutine`
-// (da versão publicada usada pela entrevista). Base comum do build (substitui) e do autoSync (soma).
+// Rotinas implicadas pelas respostas capturadas. Cada pergunta respondida → sua `suggestedRoutine`
+// (da versão publicada). Regra de negócio: uma rotina sugerida **ativa o módulo** — então o escopo
+// recebe TODAS as rotinas `standard` do módulo (baseline; mesma semântica do "marcar módulo" no
+// montador manual) MAIS a própria sugerida (cobre `extra`). Base comum do build (substitui) e do
+// autoSync (soma).
 async function impliedRoutineIds(companyId: string, opportunityId: string, questionnaireId: unknown): Promise<string[]> {
   const questionnaire = await Questionnaire.findOne({ _id: questionnaireId, company: companyId, is_deleted: false });
   const suggested = new Map<string, string>();
@@ -18,7 +21,19 @@ async function impliedRoutineIds(companyId: string, opportunityId: string, quest
     if (q.suggestedRoutine) suggested.set(String(q.question), String(q.suggestedRoutine));
   }
   const answers = await answerService.list(companyId, opportunityId);
-  return [...new Set(answers.map((a) => suggested.get(String(a.question))).filter((r): r is string => !!r))];
+  const suggestedIds = [...new Set(answers.map((a) => suggested.get(String(a.question))).filter((r): r is string => !!r))];
+  if (!suggestedIds.length) return [];
+
+  // Módulos ativados pelas rotinas sugeridas → puxa as `standard` de cada módulo (baseline).
+  const suggestedRoutines = await Routine.find({ _id: { $in: suggestedIds }, company: companyId, is_deleted: false });
+  const moduleIds = [...new Set(suggestedRoutines.map((r) => (r.module ? String(r.module) : '')).filter(Boolean))];
+  const standardOfModules = moduleIds.length
+    ? await Routine.find({ company: companyId, is_deleted: false, scopeType: 'standard', module: { $in: moduleIds } })
+    : [];
+
+  const result = new Set<string>(suggestedIds); // inclui as sugeridas (cobre `extra`)
+  for (const r of standardOfModules) result.add(String(r._id));
+  return [...result];
 }
 
 // Camada determinística da F6b: monta/atualiza o ProposalScope rascunho a partir das respostas
