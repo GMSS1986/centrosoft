@@ -4,6 +4,7 @@ import { RefreshCw, Sparkles } from 'lucide-react';
 import { useProposalScopes } from '@/hooks/use-proposal-scopes';
 import { useBuildScope, useRefineScope } from '@/hooks/use-interview';
 import { PriceBreakdown } from './price-breakdown';
+import { InterviewScopeTree } from './interview-scope-tree';
 
 // Painel "escopo em construção" (F6b — sob demanda): monta o escopo pelas respostas capturadas
 // (determinístico) e/ou refina com o agente LLM precificador. Reusa o PriceBreakdown da F5.
@@ -52,7 +53,10 @@ export function InterviewScopePanel({ opportunityId }: { opportunityId: string }
       <p className="text-[0.6875rem] text-[var(--text-muted)]">{t('interview.autoScopeHint')}</p>
 
       {draft ? (
-        <PriceBreakdown scope={draft} />
+        <>
+          <InterviewScopeTree scope={draft} />
+          <PriceBreakdown scope={draft} />
+        </>
       ) : (
         <p className="rounded-[10px] border border-[var(--border)] bg-[var(--surface)] p-6 text-[0.8125rem] text-[var(--text-muted)]">
           {t('interview.noScopeYet')}

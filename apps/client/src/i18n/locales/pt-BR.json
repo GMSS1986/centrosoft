@@ -362,6 +362,9 @@
     "attachSaved": "Anexo enviado",
     "download": "Baixar",
     "removeAttachment": "Remover anexo",
-    "autoScopeHint": "Atualiza sozinho a cada resposta (soma rotinas). \"Montar pelas respostas\" refaz do zero; \"Refinar com IA\" usa o agente."
+    "autoScopeHint": "Atualiza sozinho a cada resposta (soma rotinas). \"Montar pelas respostas\" refaz do zero; \"Refinar com IA\" usa o agente.",
+    "scopeComposition": "Escopo",
+    "scopeCount": "{{routines}} rotinas · {{modules}} módulos",
+    "scopeOther": "Outros"
   }
 }

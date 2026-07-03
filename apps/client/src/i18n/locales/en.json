@@ -362,6 +362,9 @@
     "attachSaved": "Attachment uploaded",
     "download": "Download",
     "removeAttachment": "Remove attachment",
-    "autoScopeHint": "Updates itself on each answer (adds routines). \"Build from answers\" rebuilds from scratch; \"Refine with AI\" uses the agent."
+    "autoScopeHint": "Updates itself on each answer (adds routines). \"Build from answers\" rebuilds from scratch; \"Refine with AI\" uses the agent.",
+    "scopeComposition": "Scope",
+    "scopeCount": "{{routines}} routines · {{modules}} modules",
+    "scopeOther": "Other"
   }
 }

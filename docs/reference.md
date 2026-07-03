@@ -140,6 +140,8 @@ Validadas com Zod em `apps/server/src/config/env.ts` — processo aborta se inv�
 > turnos do chat que gravam respostas) e **acrescenta** ao rascunho as rotinas implicadas (união —
 > **não-destrutivo**, nunca remove seleção manual/IA); determinístico, sem custo (best-effort). *Montar pelas
 > respostas* segue como reset autoritativo (substitui); *Refinar com IA* como refinamento sob demanda (LLM).
+> UI: **árvore de escopo** (`InterviewScopeTree`) no painel — rotinas do rascunho agrupadas por **módulo**
+> (prefixo `MOD-\d+` do code → nome via `useModules`), colapsável, com horas por rotina/módulo (0 h visível).
 
 > **F6c — Polimento:** (1) **Perguntas closed sem LLM** — `GET /interviews/:id/questions` lista o snapshot
 > + estado de resposta; `POST /interviews/:id/answer` grava resposta `closed` de forma **determinística**
