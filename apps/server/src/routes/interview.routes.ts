@@ -59,7 +59,7 @@ export async function interviewRoutes(app: FastifyInstance) {
     try {
       // Teto de custo por oportunidade (risco C).
       if (interview.costUsd >= env.AI_COST_CEILING_USD) {
-        send({ type: 'done', costUsd: interview.costUsd, ceilingReached: true });
+        send({ type: 'done', costUsd: interview.costUsd, ceilingUsd: env.AI_COST_CEILING_USD, ceilingReached: true });
         return res.end();
       }
 
@@ -107,7 +107,7 @@ export async function interviewRoutes(app: FastifyInstance) {
       await interview.save();
 
       const ceilingReached = interview.costUsd >= env.AI_COST_CEILING_USD;
-      send({ type: 'done', costUsd: interview.costUsd, ceilingReached });
+      send({ type: 'done', costUsd: interview.costUsd, ceilingUsd: env.AI_COST_CEILING_USD, ceilingReached });
       res.end();
     } catch (err) {
       app.log.error(err);

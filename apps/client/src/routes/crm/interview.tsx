@@ -27,9 +27,11 @@ export function InterviewPage() {
   const [live, setLive] = useState('');
   const [sending, setSending] = useState(false);
   const [cost, setCost] = useState(0);
+  const [ceilingUsd, setCeilingUsd] = useState(0);
   const [ceilingReached, setCeilingReached] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
+  const liveRef = useRef(''); // texto em streaming do turno atual (fonte da verdade no flush)
 
   useEffect(() => {
     if (interview && !hydrated) {
@@ -45,21 +47,27 @@ export function InterviewPage() {
 
   const send = (text: string) => {
     setMessages((prev) => [...prev, { role: 'user', content: text }]);
+    liveRef.current = '';
     setLive('');
     setSending(true);
     streamInterviewMessage(id, text, (ev) => {
-      if (ev.type === 'delta') setLive((prev) => prev + (ev.text ?? ''));
-      else if (ev.type === 'done') {
-        setLive((prev) => {
-          setMessages((msgs) => (prev ? [...msgs, { role: 'assistant', content: prev }] : msgs));
-          return '';
-        });
+      if (ev.type === 'delta') {
+        liveRef.current += ev.text ?? '';
+        setLive(liveRef.current);
+      } else if (ev.type === 'done') {
+        // Flush do turno: lê do ref (evita setState aninhado / duplicação em StrictMode).
+        const finalText = liveRef.current;
+        liveRef.current = '';
+        setLive('');
+        if (finalText) setMessages((msgs) => [...msgs, { role: 'assistant', content: finalText }]);
         if (typeof ev.costUsd === 'number') setCost(ev.costUsd);
+        if (typeof ev.ceilingUsd === 'number') setCeilingUsd(ev.ceilingUsd);
         setCeilingReached(!!ev.ceilingReached);
         setSending(false);
         qc.invalidateQueries({ queryKey: ['interview', id] });
       } else if (ev.type === 'error') {
         toast.error(ev.message || t('common.error'));
+        liveRef.current = '';
         setLive('');
         setSending(false);
       }
@@ -75,7 +83,7 @@ export function InterviewPage() {
     <div>
       <FormPageHeader
         eyebrow={t('crm.pipeline')}
-        title={`${t('interview.title')} · US$ ${cost.toFixed(2)}`}
+        title={`${t('interview.title')} · US$ ${cost.toFixed(2)}${ceilingUsd ? ` / ${ceilingUsd.toFixed(2)}` : ''}`}
         backLabel={t('common.back')}
         onBack={() => navigate(`/crm/opportunities/${id}`)}
       />

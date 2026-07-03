@@ -6,6 +6,7 @@ export interface InterviewEvent {
   text?: string;
   questionId?: string;
   costUsd?: number;
+  ceilingUsd?: number;
   ceilingReached?: boolean;
   message?: string;
 }
