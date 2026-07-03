@@ -305,10 +305,33 @@ de preço · aviso multi-segmento. **Depende de:** F5a, F4 (preço/multiplicador
 
 ---
 
-### F6 — Entrevista IA ⬜  *(fecha o MVP vendável)*
+### F6 — Entrevista IA 🟡  *(fecha o MVP vendável)*
 
 **Objetivo:** agente entrevistador conduz o questionário em conversa natural; agente precificador
 monta/atualiza o escopo em tempo real sobre o motor do F5.
+
+> **Fatiada em 3 sub-entregas:** **F6a** entrevistador + chat · **F6b** precificador (tool use) ·
+> **F6c** polimento (contradições na UI, anexos, custo visível).
+
+#### F6a — Base da entrevista (entrevistador + Answer + chat) ✅
+
+> **Concluída (jul/2026).** Infra **Anthropic** (`ai/client.ts` — SDK `@anthropic-ai/sdk`, `AI_MODEL`
+> default `claude-opus-4-8`, adaptive thinking, streaming). `ai/interviewer.ts` conduz o questionário
+> publicado e grava `Answer` via tool `record_answer`. `Interview` (transcript + custo). SSE em
+> `POST /interviews/:id/message` (`reply.hijack()`; client via `fetch`+reader). **Teto de custo por
+> oportunidade** (`AI_COST_CEILING_USD`). UI `routes/crm/interview.tsx` + `components/crm/chat-*`.
+> Refletida em `reference.md` + `index.html`. Build verde. **Perguntas closed sem LLM e detecção de
+> contradições na UI ficam para F6c.**
+
+#### F6b — Agente precificador (monta o escopo em tempo real) ✅
+
+> **Concluída (jul/2026).** Duas camadas sobre o motor da F5: **(1) determinística**
+> (`buildScopeFromAnswers`, `POST /interviews/:id/build-scope` — pergunta respondida → `suggestedRoutine`,
+> sem LLM) e **(2) agente LLM** (`ai/pricer.ts`, `POST /interviews/:id/price`) com **tool use**:
+> `search_routines` (busca no catálogo, sem despejar as ~1.286 rotinas), `select_routines`, `set_multipliers`;
+> o custo entra no teto por oportunidade. UI: painel `InterviewScopePanel` (*Montar pelas respostas* +
+> *Refinar com IA*). **Smoke real OK**: o agente buscou e selecionou só as rotinas fiscais (NF-e + ICMS),
+> descartando folha. Gatilho **sob demanda** (automático após cada resposta = evolução opcional na F6c).
 
 **Models**
 - `Answer`: `company`(ref,idx) · `opportunity`(ref) · `question`(ref) · `questionnaireVersion`(number) ·

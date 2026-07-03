@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Trash2, FileText } from 'lucide-react';
+import { Trash2, FileText, MessagesSquare } from 'lucide-react';
 import { usePipelineStages } from '@/hooks/use-pipeline-stages';
 import { useOpportunity, useUpdateOpportunity, useDeleteOpportunity } from '@/hooks/use-opportunities';
 import { FormPageHeader } from '@/components/shared/form-page-header';
@@ -52,7 +52,13 @@ export function OpportunityDetailPage() {
             options={stages.map((s) => ({ value: s._id, label: s.name }))}
           />
         </div>
-        <div className="mt-5 border-t border-[var(--border)] pt-5">
+        <div className="mt-5 flex flex-wrap gap-3 border-t border-[var(--border)] pt-5">
+          <button
+            onClick={() => navigate(`/crm/opportunities/${id}/interview`)}
+            className="inline-flex items-center gap-2 rounded-[8px] border border-[var(--accent)] px-4 py-2 text-[0.8125rem] font-semibold text-[var(--accent)] transition-colors hover:bg-[var(--accent-light)]"
+          >
+            <MessagesSquare className="h-4 w-4" /> {t('interview.open')}
+          </button>
           <button
             onClick={() => navigate(`/crm/opportunities/${id}/scope`)}
             className="inline-flex items-center gap-2 rounded-[8px] bg-[var(--accent)] px-4 py-2 text-[0.8125rem] font-semibold text-white transition-colors hover:opacity-90"

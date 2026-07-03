@@ -338,5 +338,19 @@
     "generatedVersion": "Proposta gerada (v{{version}}) — congelada",
     "confirmGenerateTitle": "Gerar proposta?",
     "confirmGenerate": "Isto congela escopo, preço e blocos contratuais nesta versão. Alterações futuras de hora-base não afetarão esta proposta."
+  },
+  "interview": {
+    "title": "Entrevista IA",
+    "open": "Entrevista IA",
+    "inputPlaceholder": "Escreva sua resposta...",
+    "send": "Enviar",
+    "notReady": "Publique um questionário na Base de Conhecimento (F3) antes de iniciar a entrevista.",
+    "ceilingReached": "Teto de custo desta oportunidade atingido — a entrevista foi pausada.",
+    "scopeTitle": "Escopo em construção",
+    "buildScope": "Montar pelas respostas",
+    "refineScope": "Refinar com IA",
+    "scopeRefined": "Escopo refinado pela IA",
+    "scopeBuilt": "Escopo atualizado",
+    "noScopeYet": "Nenhum escopo ainda. Responda algumas perguntas e clique em \"Montar pelas respostas\"."
   }
 }

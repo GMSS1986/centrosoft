@@ -17,6 +17,7 @@ import { pipelineStageRoutes } from './routes/pipeline-stage.routes.js';
 import { opportunityRoutes } from './routes/opportunity.routes.js';
 import { clientUnitRoutes } from './routes/client-unit.routes.js';
 import { proposalScopeRoutes } from './routes/proposal-scope.routes.js';
+import { interviewRoutes } from './routes/interview.routes.js';
 
 export async function buildApp() {
   const app = Fastify({
@@ -60,6 +61,8 @@ export async function buildApp() {
   await app.register(clientUnitRoutes, { prefix: '/api/client-units' });
   // F5b — Escopo + Motor de preço: ProposalScope (snapshot da proposta)
   await app.register(proposalScopeRoutes, { prefix: '/api/proposal-scopes' });
+  // F6 — Entrevista IA: agente entrevistador (SSE) + respostas estruturadas
+  await app.register(interviewRoutes, { prefix: '/api/interviews' });
 
   return app;
 }

@@ -1,0 +1,75 @@
+import { api } from './api';
+import type { InterviewDTO, ProposalScopeDTO } from '@app/shared';
+
+export interface InterviewEvent {
+  type: 'delta' | 'answer' | 'done' | 'error';
+  text?: string;
+  questionId?: string;
+  costUsd?: number;
+  ceilingReached?: boolean;
+  message?: string;
+}
+
+export const interviewApi = {
+  async get(opportunityId: string): Promise<InterviewDTO> {
+    const { data } = await api.get<InterviewDTO>(`/interviews/${opportunityId}`);
+    return data;
+  },
+  // Monta/atualiza o escopo rascunho a partir das respostas capturadas (F6b determinístico).
+  async buildScope(opportunityId: string): Promise<ProposalScopeDTO> {
+    const { data } = await api.post<ProposalScopeDTO>(`/interviews/${opportunityId}/build-scope`);
+    return data;
+  },
+  // Refina o escopo com o agente LLM precificador (busca de rotinas + multiplicadores).
+  async priceScope(opportunityId: string): Promise<ProposalScopeDTO> {
+    const { data } = await api.post<ProposalScopeDTO>(`/interviews/${opportunityId}/price`);
+    return data;
+  },
+};
+
+// Envia uma mensagem e consome a resposta do agente por SSE (fetch + reader — EventSource não
+// permite header Authorization). Cada objeto `data:` é entregue em onEvent.
+export async function streamInterviewMessage(
+  opportunityId: string,
+  message: string,
+  onEvent: (ev: InterviewEvent) => void,
+): Promise<void> {
+  const base = import.meta.env.VITE_API_URL || '/api';
+  const token = localStorage.getItem('auth_token');
+  const res = await fetch(`${base}/interviews/${opportunityId}/message`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify({ message }),
+  });
+
+  if (!res.ok || !res.body) {
+    let msg = 'Erro na entrevista';
+    try {
+      msg = (await res.json()).error || msg;
+    } catch {
+      /* resposta não-JSON */
+    }
+    onEvent({ type: 'error', message: msg });
+    return;
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const parts = buffer.split('\n\n');
+    buffer = parts.pop() ?? '';
+    for (const part of parts) {
+      const line = part.trim();
+      if (!line.startsWith('data:')) continue;
+      try {
+        onEvent(JSON.parse(line.slice(5).trim()) as InterviewEvent);
+      } catch {
+        /* ignora chunk malformado */
+      }
+    }
+  }
+}

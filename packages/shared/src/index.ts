@@ -275,6 +275,43 @@ export interface BreakdownItem {
   value: number; // horas (origin='hours') ou R$ nas demais
 }
 
+// F6 — Entrevista IA: transcript do chat + respostas estruturadas (Answer)
+export type InterviewStatus = 'active' | 'completed';
+
+export interface InterviewMessage {
+  role: 'user' | 'assistant';
+  content: string;
+  at: string;
+}
+
+export interface InterviewDTO {
+  _id: string;
+  company: string;
+  opportunity: string;
+  questionnaire: string;
+  questionnaireVersion: number;
+  messages: InterviewMessage[];
+  inputTokens: number;
+  outputTokens: number;
+  costUsd: number; // custo acumulado (guarda do teto por oportunidade)
+  status: InterviewStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AnswerDTO {
+  _id: string;
+  company: string;
+  opportunity: string;
+  question: string; // ref Question
+  questionnaireVersion: number;
+  value: unknown;
+  attachments: string[];
+  capturedRules: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface ProposalScopeDTO {
   _id: string;
   company: string;

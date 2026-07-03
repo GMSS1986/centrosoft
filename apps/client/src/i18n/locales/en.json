@@ -338,5 +338,19 @@
     "generatedVersion": "Proposal generated (v{{version}}) — frozen",
     "confirmGenerateTitle": "Generate proposal?",
     "confirmGenerate": "This freezes scope, pricing and contract blocks in this version. Future hour-rate changes won't affect this proposal."
+  },
+  "interview": {
+    "title": "AI interview",
+    "open": "AI interview",
+    "inputPlaceholder": "Type your answer...",
+    "send": "Send",
+    "notReady": "Publish a questionnaire in the Knowledge Base (F3) before starting the interview.",
+    "ceilingReached": "This opportunity's cost ceiling was reached — the interview is paused.",
+    "scopeTitle": "Scope in progress",
+    "buildScope": "Build from answers",
+    "refineScope": "Refine with AI",
+    "scopeRefined": "Scope refined by AI",
+    "scopeBuilt": "Scope updated",
+    "noScopeYet": "No scope yet. Answer a few questions and click \"Build from answers\"."
   }
 }

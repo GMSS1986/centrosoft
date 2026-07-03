@@ -49,6 +49,7 @@
     <a href="#comercial">Comercial (F4)</a>
     <a href="#crm">CRM (F5a)</a>
     <a href="#escopo">Escopo + Preço + PDF (F5b·c)</a>
+    <a href="#entrevista">Entrevista IA (F6a)</a>
     <a href="#estender">Como estender</a>
     <a href="#operacao">Operação</a>
   </nav>
@@ -287,6 +288,37 @@
         a proposta está congelada. Com isso a <strong>F5 fecha o marco "substitui o Excel"</strong>.</p>
       <p class="note">Puppeteer é a primeira dependência "pesada" do server — baixa um Chromium (~150 MB) na
         instalação (<code>npx -w apps/server puppeteer browsers install chrome</code> se o postinstall for bloqueado).</p>
+    </section>
+
+    <section id="entrevista">
+      <h2>Entrevista IA (F6a)</h2>
+      <p>Primeira fatia da F6 — a fase que fecha o <strong>MVP vendável</strong>. Introduz a primeira infra
+        de <strong>IA (Anthropic)</strong> do projeto: <code>ai/client.ts</code> instancia o SDK
+        <code>@anthropic-ai/sdk</code> com o modelo <code>AI_MODEL</code> (default <code>claude-opus-4-8</code>),
+        <em>adaptive thinking</em> e streaming.</p>
+      <p>O agente <strong>entrevistador</strong> (<code>ai/interviewer.ts</code>) conduz o questionário
+        <strong>publicado</strong> (F3) em conversa natural — uma pergunta por vez, adaptando a linguagem ao
+        cliente e apontando contradições. Cada resposta é gravada de forma estruturada (model
+        <code>Answer</code>) através de uma <strong>tool</strong> <code>record_answer</code> que o modelo chama
+        num loop de tool use. O <code>Interview</code> guarda o transcript da conversa e o custo acumulado.</p>
+      <p>A resposta chega ao navegador por <strong>SSE</strong>: a rota
+        <code>POST /interviews/:id/message</code> faz <code>reply.hijack()</code> e escreve um
+        <code>text/event-stream</code>, e o client consome com <code>fetch</code>+reader (o
+        <code>EventSource</code> nativo não permite o header <code>Authorization</code>). Um
+        <strong>teto de custo por oportunidade</strong> (<code>AI_COST_CEILING_USD</code>, risco C) pausa a
+        entrevista quando o gasto estimado — calculado a partir dos tokens de <code>usage</code> — ultrapassa o
+        limite. UI em <code>routes/crm/interview.tsx</code> (chat com streaming token a token).</p>
+      <p>O agente <strong>precificador</strong> (F6b, <code>ai/pricer.ts</code>) fecha o ciclo: a partir das
+        respostas capturadas, ele usa <strong>tool use</strong> para montar o escopo sobre o motor da F5 —
+        <code>search_routines</code> busca as rotinas relevantes no catálogo (sem despejar as ~1.286 no
+        prompt, respeitando o teto de custo), e <code>select_routines</code>/<code>set_multipliers</code>
+        definem a seleção final. No painel <em>"escopo em construção"</em>, o botão <em>Montar pelas
+        respostas</em> roda a versão determinística (mapeando a <code>suggestedRoutine</code> de cada
+        pergunta) e <em>Refinar com IA</em> aciona o agente. Em teste real, ele selecionou apenas as rotinas
+        fiscais (NF-e + ICMS) de uma resposta, descartando o que não foi citado.</p>
+      <p class="note">Falta o polimento (F6c): detecção de contradições na UI, anexos por resposta,
+        indicador de custo vs teto — e, opcionalmente, disparar a precificação automaticamente a cada
+        resposta em vez de sob demanda.</p>
     </section>
 
     <section id="estender">

@@ -9,6 +9,11 @@ const schema = z.object({
   JWT_SECRET: z.string().min(32, 'JWT_SECRET precisa de no mínimo 32 caracteres'),
   JWT_EXPIRES_IN: z.string().default('7d'),
   CORS_ORIGIN: z.string().default('http://localhost:5173'),
+  // F6 — Entrevista IA (Anthropic). Key opcional para o server subir sem IA em dev;
+  // as rotas de entrevista falham com 400 claro quando ausente.
+  ANTHROPIC_API_KEY: z.string().default(''),
+  AI_MODEL: z.string().default('claude-opus-4-8'),
+  AI_COST_CEILING_USD: z.coerce.number().default(2), // teto de custo por oportunidade (risco C)
 });
 
 const parsed = schema.safeParse(process.env);

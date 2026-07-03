@@ -10,7 +10,7 @@
 | `reference.md` (este) | FATOS densos do estado **atual**: endpoints, models, env, quirks |
 | `index.html` | Narrativa para humanos (arquitetura, fluxos) — abrir no navegador |
 | `padroes-ui.md` | Decisões de UI/UX acordadas (P1–P3); regra inegociável é promovida ao `CLAUDE.md` |
-| `plano-implementacao.md` | Roadmap das 10 fases do CIGAM Scope Manager (estado **planejado**; F1–F5 implementadas) |
+| `plano-implementacao.md` | Roadmap das 10 fases do CIGAM Scope Manager (estado **planejado**; F1–F5 + F6a implementadas) |
 | `roteiro-testes.md` | Checklist manual de QA das fases entregues (guia de sessão de testes) |
 | `scope-manager-visao.html` | Visão do produto (CIGAM Scope Manager) — abrir no navegador |
 | `assets/` | Imagens de referência (telas-padrão, menu, logo) usadas pelos docs |
@@ -39,6 +39,7 @@ Validadas com Zod em `apps/server/src/config/env.ts` — processo aborta se inv�
 |---|---|
 | Obrigatórias | `MONGODB_URI`, `JWT_SECRET` (min 32 chars) |
 | Opcionais | `PORT` (3000), `NODE_ENV` (development), `JWT_EXPIRES_IN` (7d), `CORS_ORIGIN` (http://localhost:5173) |
+| IA (F6) | `ANTHROPIC_API_KEY` (vazia = IA desligada; rotas de entrevista → 400), `AI_MODEL` (`claude-opus-4-8`), `AI_COST_CEILING_USD` (2 — teto por oportunidade) |
 
 ## Endpoints REST (prefixo `/api`)
 
@@ -72,6 +73,10 @@ Validadas com Zod em `apps/server/src/config/env.ts` — processo aborta se inv�
 | POST | `/proposal-scopes/:id/recalculate` | sim | `proposalScopeService.recalculate` (roda o motor sobre config/unidades vigentes; só rascunho) |
 | POST | `/proposal-scopes/:id/generate` | sim | `proposalScopeService.generate` (congela snapshot + templates ativos; `version`+1; status `generated`) |
 | POST | `/proposal-scopes/:id/pdf` | sim | `pdfService.generateProposalPdf` (só em `generated` → senão 400; devolve `application/pdf`) |
+| GET | `/interviews/:opportunityId` | sim | `interviewService.getOrCreate` (cria a entrevista com saudação; 400 se não há questionário publicado) |
+| POST | `/interviews/:opportunityId/message` | sim | agente entrevistador via **SSE** (streaming); grava `Answer` via tool; teto de custo por oportunidade |
+| POST | `/interviews/:opportunityId/build-scope` | sim | `pricerService.buildScopeFromAnswers` (F6b determinístico: respostas → `suggestedRoutine` → `ProposalScope` recalculado) |
+| POST | `/interviews/:opportunityId/price` | sim | `pricerService.priceFromInterview` (agente LLM precificador: `search_routines`/`select_routines`/`set_multipliers`; custo no teto) |
 | GET | `/health` | não | — |
 
 ## Models (MongoDB)
@@ -105,6 +110,27 @@ Validadas com Zod em `apps/server/src/config/env.ts` — processo aborta se inv�
 | `Opportunity` (F5a) | `company` (ref, index), `clientName`, `owner` (ref User), `stage` (ref PipelineStage, index), `history` (subdoc[] {type, from, to, at}), `is_deleted` |
 | `ClientUnit` (F5a) | `company` (ref, index), `opportunity` (ref, index), `cnpj`, `ie`, `uf`, `segment` (Segment), `taxRegime` (TaxRegime), `is_deleted` |
 | `ProposalScope` (F5b) | `company` (ref, index), `opportunity` (ref, index), `name`, `status` (draft/generated), `version` (0=rascunho), `lines` (subdoc[] {routine, code, name, scopeType, hours}), `appliedMultipliers` (subdoc[] {multiplier, name, factor}), `pricingSnapshot` ({rates, gpPercent, incrementos, units}), `templatesSnapshot` (subdoc[] {kind, version, title, body}), `totals`, `breakdown` (subdoc[] {label, origin, detail, value}), `is_deleted` |
+
+| `Answer` (F6) | `company` (ref, index), `opportunity` (ref, index), `question` (ref Question), `questionnaireVersion`, `value` (Mixed), `attachments` (string[]), `capturedRules`, `is_deleted` — índice único `{company, opportunity, question}` |
+| `Interview` (F6) | `company` (ref, index), `opportunity` (ref, index, **única** por oportunidade), `questionnaire` (ref), `questionnaireVersion`, `messages` (subdoc[] {role, content, at}), `inputTokens`, `outputTokens`, `costUsd`, `status` (active/completed), `is_deleted` |
+
+> **F6a — Entrevista IA:** infra **Anthropic** (`ai/client.ts` — SDK `@anthropic-ai/sdk`, modelo `AI_MODEL`
+> default `claude-opus-4-8`, **adaptive thinking**, streaming). `ai/interviewer.ts` conduz o questionário
+> **publicado** em conversa natural e grava respostas estruturadas (`Answer`) via a tool `record_answer`
+> (loop de tool use). `Interview` guarda o transcript + custo acumulado; `POST /interviews/:id/message`
+> transmite por **SSE** (`reply.hijack()` + `text/event-stream`; o client consome com `fetch`+reader —
+> `EventSource` não manda `Authorization`). **Teto de custo por oportunidade** (`AI_COST_CEILING_USD`,
+> risco C): ao estourar, o turno responde `done{ceilingReached:true}`. UI em `routes/crm/interview.tsx`
+> (chat streaming) + `components/crm/chat-*`.
+
+> **F6b — Precificador:** duas camadas sobre o motor da F5. **(1) Determinística**
+> (`pricerService.buildScopeFromAnswers`, `POST /interviews/:id/build-scope`): mapeia cada pergunta
+> respondida → sua `suggestedRoutine` (F3), sem LLM. **(2) Agente LLM** (`ai/pricer.ts`,
+> `POST /interviews/:id/price`): parte do escopo determinístico e usa **tool use** — `search_routines`
+> (busca no catálogo, **não** despeja as ~1.286 rotinas no prompt), `select_routines`, `set_multipliers` —
+> para refinar a seleção; o custo entra no **teto por oportunidade**. UI: painel **"escopo em construção"**
+> (`InterviewScopePanel`) com botões *Montar pelas respostas* (determinístico) e *Refinar com IA* (agente).
+> **Gatilho:** sob demanda (automático após cada resposta fica como evolução opcional).
 
 > **F5b — Escopo + Motor de preço:** `ProposalScope` é o **snapshot da proposta** (decisão #10).
 > Montagem: marcar um **módulo** inclui suas rotinas `standard`; `extra` entram individualmente

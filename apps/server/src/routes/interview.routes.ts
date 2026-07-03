@@ -1,0 +1,118 @@
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import { env } from '../config/env.js';
+import { interviewService } from '../services/interview.service.js';
+import { answerService } from '../services/answer.service.js';
+import { pricerService } from '../services/pricer.service.js';
+import { aiConfigured } from '../ai/client.js';
+import { runInterviewTurn } from '../ai/interviewer.js';
+
+const messageSchema = z.object({ message: z.string().min(1) });
+
+export async function interviewRoutes(app: FastifyInstance) {
+  app.addHook('onRequest', app.authenticate);
+
+  // Estado da entrevista (cria com saudação se ainda não existir).
+  app.get('/:opportunityId', async (req) => {
+    const { opportunityId } = req.params as { opportunityId: string };
+    const interview = await interviewService.getOrCreate(req.auth.companyId, opportunityId);
+    return interview;
+  });
+
+  // Monta/atualiza o escopo (rascunho) a partir das respostas capturadas na entrevista (F6b —
+  // camada determinística via suggestedRoutine). Devolve o ProposalScope recalculado.
+  app.post('/:opportunityId/build-scope', async (req) => {
+    const { opportunityId } = req.params as { opportunityId: string };
+    return pricerService.buildScopeFromAnswers(req.auth.companyId, opportunityId);
+  });
+
+  // Refina o escopo com o agente LLM precificador (busca de rotinas + multiplicadores; custo no teto).
+  app.post('/:opportunityId/price', async (req) => {
+    const { opportunityId } = req.params as { opportunityId: string };
+    return pricerService.priceFromInterview(req.auth.companyId, opportunityId);
+  });
+
+  // Envia uma mensagem e recebe a resposta do agente por SSE (streaming token a token).
+  app.post('/:opportunityId/message', async (req, reply) => {
+    const { opportunityId } = req.params as { opportunityId: string };
+    const { message } = messageSchema.parse(req.body);
+    const companyId = req.auth.companyId;
+
+    if (!aiConfigured()) {
+      return reply.code(400).send({ error: 'IA não configurada (defina ANTHROPIC_API_KEY no .env)' });
+    }
+
+    // Pode lançar 400 (oportunidade inválida / sem questionário publicado) — handler normal trata.
+    const interview = await interviewService.getOrCreate(companyId, opportunityId);
+    const questionnaire = await interviewService.questionnaireFor(interview);
+
+    // A partir daqui assumimos o stream HTTP (SSE).
+    reply.hijack();
+    const res = reply.raw;
+    res.writeHead(200, {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache',
+      Connection: 'keep-alive',
+    });
+    const send = (obj: unknown) => res.write(`data: ${JSON.stringify(obj)}\n\n`);
+
+    try {
+      // Teto de custo por oportunidade (risco C).
+      if (interview.costUsd >= env.AI_COST_CEILING_USD) {
+        send({ type: 'done', costUsd: interview.costUsd, ceilingReached: true });
+        return res.end();
+      }
+
+      const questions = (questionnaire?.questionsSnapshot ?? []).map((q) => ({
+        id: String(q.question),
+        text: q.text,
+        type: q.type,
+      }));
+      const answers = (await answerService.list(companyId, opportunityId)).map((a) => ({
+        questionId: String(a.question),
+        value: a.value,
+        capturedRules: a.capturedRules,
+      }));
+
+      // Histórico p/ a API: começa no 1º turno do usuário (descarta a saudação inicial do assistente).
+      const history = interview.messages.map((m) => ({ role: m.role, content: m.content }));
+      while (history.length && history[0].role === 'assistant') history.shift();
+
+      const result = await runInterviewTurn({
+        history,
+        userText: message,
+        questions,
+        answers,
+        clientName: '',
+        onText: (delta) => send({ type: 'delta', text: delta }),
+        saveAnswer: async (questionId, value, capturedRules) => {
+          await answerService.upsert({
+            companyId,
+            opportunityId,
+            questionId,
+            questionnaireVersion: interview.questionnaireVersion,
+            value,
+            capturedRules,
+          });
+          send({ type: 'answer', questionId });
+        },
+      });
+
+      // Persiste turno + custo.
+      interview.messages.push({ role: 'user', content: message, at: new Date() });
+      interview.messages.push({ role: 'assistant', content: result.assistantText, at: new Date() });
+      interview.inputTokens += result.inputTokens;
+      interview.outputTokens += result.outputTokens;
+      interview.costUsd += result.costUsd;
+      await interview.save();
+
+      const ceilingReached = interview.costUsd >= env.AI_COST_CEILING_USD;
+      send({ type: 'done', costUsd: interview.costUsd, ceilingReached });
+      res.end();
+    } catch (err) {
+      app.log.error(err);
+      send({ type: 'error', message: (err as Error).message || 'Erro na entrevista' });
+      res.end();
+    }
+  });
+}

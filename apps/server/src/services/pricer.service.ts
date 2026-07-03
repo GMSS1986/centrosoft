@@ -1,0 +1,117 @@
+import { Questionnaire, Routine, Multiplier, type IProposalScope } from '../models/index.js';
+import { env } from '../config/env.js';
+import { interviewService } from './interview.service.js';
+import { answerService } from './answer.service.js';
+import { proposalScopeService } from './proposal-scope.service.js';
+import { aiConfigured } from '../ai/client.js';
+import { runPricerAgent, type RoutineHit } from '../ai/pricer.js';
+
+// Escapa um termo para uso seguro dentro de RegExp (busca de rotinas do agente).
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// Camada determinística da F6b: monta/atualiza o ProposalScope rascunho a partir das respostas
+// já capturadas na entrevista, mapeando cada pergunta respondida → sua `suggestedRoutine` (F3).
+// Não usa LLM nem o catálogo inteiro no prompt — é a base sobre a qual o agente precificador
+// (tool use) vai refinar em seguida.
+
+export const pricerService = {
+  async buildScopeFromAnswers(companyId: string, opportunityId: string): Promise<IProposalScope> {
+    const interview = await interviewService.get(companyId, opportunityId);
+    if (!interview) {
+      throw Object.assign(new Error('Inicie a entrevista antes de montar o escopo'), { statusCode: 400 });
+    }
+
+    // Mapa pergunta → rotina sugerida (da versão publicada usada pela entrevista).
+    const questionnaire = await Questionnaire.findOne({
+      _id: interview.questionnaire,
+      company: companyId,
+      is_deleted: false,
+    });
+    const suggested = new Map<string, string>();
+    for (const q of questionnaire?.questionsSnapshot ?? []) {
+      if (q.suggestedRoutine) suggested.set(String(q.question), String(q.suggestedRoutine));
+    }
+
+    // Rotinas derivadas das perguntas respondidas (únicas, ignorando as sem rotina ligada).
+    const answers = await answerService.list(companyId, opportunityId);
+    const routineIds = [
+      ...new Set(answers.map((a) => suggested.get(String(a.question))).filter((r): r is string => !!r)),
+    ];
+
+    // Atualiza o rascunho existente da oportunidade ou cria um novo (recalcula o preço).
+    const scopes = await proposalScopeService.list(companyId, opportunityId);
+    const draft = scopes.find((s) => s.status === 'draft');
+    if (draft) {
+      const updated = await proposalScopeService.update(String(draft._id), companyId, { routineIds });
+      return updated as IProposalScope;
+    }
+    return proposalScopeService.create({
+      companyId,
+      opportunityId,
+      name: 'Proposta (entrevista)',
+      routineIds,
+    });
+  },
+
+  // Refina o escopo com o AGENTE LLM precificador: parte do escopo determinístico, busca rotinas
+  // no catálogo (tool search_routines) e define seleção + multiplicadores. O custo entra no teto.
+  async priceFromInterview(companyId: string, opportunityId: string): Promise<IProposalScope> {
+    if (!aiConfigured()) {
+      throw Object.assign(new Error('IA não configurada (defina ANTHROPIC_API_KEY no .env)'), { statusCode: 400 });
+    }
+    const interview = await interviewService.get(companyId, opportunityId);
+    if (!interview) throw Object.assign(new Error('Inicie a entrevista antes'), { statusCode: 400 });
+    if (interview.costUsd >= env.AI_COST_CEILING_USD) {
+      throw Object.assign(new Error('Teto de custo desta oportunidade atingido'), { statusCode: 400 });
+    }
+
+    // Semeia o rascunho determinístico (garante um ProposalScope) e usa como ponto de partida.
+    const seed = await this.buildScopeFromAnswers(companyId, opportunityId);
+
+    // Contexto: respostas com o texto da pergunta + multiplicadores ativos.
+    const questionnaire = await Questionnaire.findOne({ _id: interview.questionnaire, company: companyId, is_deleted: false });
+    const textByQuestion = new Map<string, string>();
+    for (const q of questionnaire?.questionsSnapshot ?? []) textByQuestion.set(String(q.question), q.text);
+    const answers = (await answerService.list(companyId, opportunityId)).map((a) => ({
+      text: textByQuestion.get(String(a.question)) ?? '(pergunta)',
+      value: a.value,
+      capturedRules: a.capturedRules,
+    }));
+    const multipliers = (await Multiplier.find({ company: companyId, active: true, is_deleted: false })).map((m) => ({
+      id: String(m._id),
+      name: m.name,
+      factor: m.factor,
+      condition: m.condition,
+    }));
+
+    // Tool de busca: só as rotinas que casam com o termo (limite 20) — não o catálogo inteiro.
+    const searchRoutines = async (query: string): Promise<RoutineHit[]> => {
+      const re = new RegExp(escapeRe(query.trim()), 'i');
+      const rows = await Routine.find({
+        company: companyId,
+        is_deleted: false,
+        $or: [{ name: re }, { code: re }],
+      }).limit(20);
+      return rows.map((r) => ({ id: String(r._id), code: r.code, name: r.name, hours: r.hours, scopeType: r.scopeType }));
+    };
+
+    const result = await runPricerAgent({
+      answers,
+      multipliers,
+      currentRoutineIds: seed.lines.map((l) => String(l.routine)),
+      searchRoutines,
+    });
+
+    // Custo do precificador também conta para o teto da oportunidade.
+    interview.inputTokens += result.inputTokens;
+    interview.outputTokens += result.outputTokens;
+    interview.costUsd += result.costUsd;
+    await interview.save();
+
+    const updated = await proposalScopeService.update(String(seed._id), companyId, {
+      routineIds: result.routineIds,
+      multiplierIds: result.multiplierIds,
+    });
+    return (updated ?? seed) as IProposalScope;
+  },
+};

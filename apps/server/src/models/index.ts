@@ -13,3 +13,5 @@ export { PipelineStage, type IPipelineStage } from './pipeline-stage.js';
 export { Opportunity, type IOpportunity } from './opportunity.js';
 export { ClientUnit, type IClientUnit } from './client-unit.js';
 export { ProposalScope, type IProposalScope } from './proposal-scope.js';
+export { Answer, type IAnswer } from './answer.js';
+export { Interview, type IInterview } from './interview.js';
