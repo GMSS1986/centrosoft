@@ -40,6 +40,7 @@ Validadas com Zod em `apps/server/src/config/env.ts` — processo aborta se inv�
 | Obrigatórias | `MONGODB_URI`, `JWT_SECRET` (min 32 chars) |
 | Opcionais | `PORT` (3000), `NODE_ENV` (development), `JWT_EXPIRES_IN` (7d), `CORS_ORIGIN` (http://localhost:5173) |
 | IA (F6) | `ANTHROPIC_API_KEY` (vazia = IA desligada; rotas de entrevista → 400), `AI_MODEL` (`claude-opus-4-8`), `AI_COST_CEILING_USD` (2 — teto por oportunidade) |
+| Anexos (F6c) | `UPLOAD_DIR` (`uploads` — dir de storage local, relativo ao cwd do server), `UPLOAD_MAX_BYTES` (10 MB) |
 
 ## Endpoints REST (prefixo `/api`)
 
@@ -76,6 +77,9 @@ Validadas com Zod em `apps/server/src/config/env.ts` — processo aborta se inv�
 | GET | `/interviews/:opportunityId` | sim | `interviewService.getOrCreate` (cria a entrevista com saudação; 400 se não há questionário publicado) |
 | GET | `/interviews/:opportunityId/questions` | sim | `interviewService.listQuestions` (perguntas do snapshot + estado de resposta; alimenta o formulário objetivo das `closed`) |
 | POST | `/interviews/:opportunityId/answer` | sim | captura determinística de resposta `closed` (**sem LLM**, sem custo); valida no snapshot que é `closed`; consultivas → 400 |
+| POST | `/interviews/:opportunityId/answer/:questionId/attachment` | sim | **multipart** — grava o arquivo (storage local) e guarda a key em `Answer.attachments`; 413 se exceder `UPLOAD_MAX_BYTES` |
+| GET | `/interviews/:opportunityId/attachment/:key/download` | sim | stream do anexo (escopado por company — valida que a key pertence à oportunidade); 404 se não existe |
+| DELETE | `/interviews/:opportunityId/attachment/:key` | sim | remove o anexo do banco e do disco |
 | POST | `/interviews/:opportunityId/message` | sim | agente entrevistador via **SSE** (streaming); grava `Answer` via tool; teto de custo por oportunidade |
 | POST | `/interviews/:opportunityId/build-scope` | sim | `pricerService.buildScopeFromAnswers` (F6b determinístico: respostas → `suggestedRoutine` → `ProposalScope` recalculado) |
 | POST | `/interviews/:opportunityId/price` | sim | `pricerService.priceFromInterview` (agente LLM precificador: `search_routines`/`select_routines`/`set_multipliers`; custo no teto) |
@@ -140,7 +144,9 @@ Validadas com Zod em `apps/server/src/config/env.ts` — processo aborta se inv�
 > entrevistador tem a tool `flag_contradiction`; ao dispará-la, a rota emite o evento SSE
 > `contradiction{questionId, message}` e o chat mostra um card de alerta (`ContradictionNote`). (3) **Custo
 > vs teto** no header (`done` envia `ceilingUsd`). Streaming no client faz *flush* via `useRef` (sem
-> duplicação em StrictMode). **Anexos** (`Answer.attachments`) ficam para uma tarefa dedicada (infra de storage).
+> duplicação em StrictMode). (4) **Anexos por resposta** — `@fastify/multipart` + `utils/storage.ts` (storage
+> local, dir `UPLOAD_DIR`; layout `<base>/<company>/<opportunity>/<uuid>__<nome>`, key validada anti
+> path-traversal). Endpoints upload/download/delete escopados por company; `Answer.attachments[]` guarda as keys.
 
 > **F5b — Escopo + Motor de preço:** `ProposalScope` é o **snapshot da proposta** (decisão #10).
 > Montagem: marcar um **módulo** inclui suas rotinas `standard`; `extra` entram individualmente

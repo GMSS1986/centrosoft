@@ -320,6 +320,7 @@ export interface InterviewQuestionDTO {
   type: QuestionType;
   answered: boolean;
   value: unknown;
+  attachments: string[]; // keys de storage (F6c); nome exibido = parte após "__"
 }
 
 export interface ProposalScopeDTO {

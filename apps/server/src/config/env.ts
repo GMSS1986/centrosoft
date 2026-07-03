@@ -14,6 +14,10 @@ const schema = z.object({
   ANTHROPIC_API_KEY: z.string().default(''),
   AI_MODEL: z.string().default('claude-opus-4-8'),
   AI_COST_CEILING_USD: z.coerce.number().default(2), // teto de custo por oportunidade (risco C)
+  // F6c — anexos das respostas. Storage local em dev (dir resolvido a partir do cwd do server);
+  // trocável por S3 em prod via a abstração em utils/storage.ts.
+  UPLOAD_DIR: z.string().default('uploads'),
+  UPLOAD_MAX_BYTES: z.coerce.number().default(10 * 1024 * 1024), // 10 MB por arquivo
 });
 
 const parsed = schema.safeParse(process.env);

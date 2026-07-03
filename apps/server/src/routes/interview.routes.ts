@@ -6,6 +6,7 @@ import { answerService } from '../services/answer.service.js';
 import { pricerService } from '../services/pricer.service.js';
 import { aiConfigured } from '../ai/client.js';
 import { runInterviewTurn } from '../ai/interviewer.js';
+import { storage, isValidKey, displayName } from '../utils/storage.js';
 
 const messageSchema = z.object({ message: z.string().min(1) });
 const answerSchema = z.object({ questionId: z.string().min(1), value: z.string() });
@@ -60,6 +61,58 @@ export async function interviewRoutes(app: FastifyInstance) {
   app.post('/:opportunityId/price', async (req) => {
     const { opportunityId } = req.params as { opportunityId: string };
     return pricerService.priceFromInterview(req.auth.companyId, opportunityId);
+  });
+
+  // Anexa um arquivo à resposta de uma pergunta (F6c). Multipart; guarda a key em Answer.attachments.
+  app.post('/:opportunityId/answer/:questionId/attachment', async (req, reply) => {
+    const { opportunityId, questionId } = req.params as { opportunityId: string; questionId: string };
+    const companyId = req.auth.companyId;
+
+    const interview = await interviewService.get(companyId, opportunityId);
+    if (!interview) return reply.code(400).send({ error: 'Inicie a entrevista antes de anexar' });
+    const questionnaire = await interviewService.questionnaireFor(interview);
+    const snap = (questionnaire?.questionsSnapshot ?? []).find((q) => String(q.question) === questionId);
+    if (!snap) return reply.code(400).send({ error: 'Pergunta fora do questionário da entrevista' });
+
+    const file = await req.file();
+    if (!file) return reply.code(400).send({ error: 'Nenhum arquivo enviado' });
+    const buffer = await file.toBuffer();
+    if (file.file.truncated) return reply.code(413).send({ error: 'Arquivo excede o limite permitido' });
+
+    const key = await storage.save(companyId, opportunityId, file.filename, buffer);
+    const answer = await answerService.addAttachment({
+      companyId,
+      opportunityId,
+      questionId,
+      questionnaireVersion: interview.questionnaireVersion,
+      key,
+    });
+    return { key, name: displayName(key), attachments: answer.attachments };
+  });
+
+  // Download de um anexo (escopado por company — valida que a key pertence à oportunidade).
+  app.get('/:opportunityId/attachment/:key/download', async (req, reply) => {
+    const { opportunityId, key } = req.params as { opportunityId: string; key: string };
+    const companyId = req.auth.companyId;
+    if (!isValidKey(key)) return reply.code(400).send({ error: 'Anexo inválido' });
+    if (!(await answerService.hasAttachment(companyId, opportunityId, key))) {
+      return reply.code(404).send({ error: 'Anexo não encontrado' });
+    }
+    const stream = await storage.readStream(companyId, opportunityId, key);
+    reply.header('Content-Disposition', `attachment; filename="${displayName(key)}"`);
+    reply.type('application/octet-stream');
+    return reply.send(stream);
+  });
+
+  // Remove um anexo (do banco e do disco).
+  app.delete('/:opportunityId/attachment/:key', async (req, reply) => {
+    const { opportunityId, key } = req.params as { opportunityId: string; key: string };
+    const companyId = req.auth.companyId;
+    if (!isValidKey(key)) return reply.code(400).send({ error: 'Anexo inválido' });
+    const answer = await answerService.removeAttachment(companyId, opportunityId, key);
+    if (!answer) return reply.code(404).send({ error: 'Anexo não encontrado' });
+    await storage.remove(companyId, opportunityId, key);
+    return { ok: true, attachments: answer.attachments };
   });
 
   // Envia uma mensagem e recebe a resposta do agente por SSE (streaming token a token).

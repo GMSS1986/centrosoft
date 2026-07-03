@@ -13,3 +13,7 @@ packages/*/dist/
 # F2 — seed: arquivo-fonte (.xlsm) e JSON intermediário ficam fora do git
 *.xlsm
 apps/server/scripts/.seed/
+
+# F6c — anexos das respostas (storage local em dev)
+uploads/
+apps/server/uploads/

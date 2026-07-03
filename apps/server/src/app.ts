@@ -1,5 +1,6 @@
 import Fastify, { type FastifyError } from 'fastify';
 import cors from '@fastify/cors';
+import multipart from '@fastify/multipart';
 import { ZodError } from 'zod';
 import { env } from './config/env.js';
 import { authPlugin } from './plugins/auth.js';
@@ -27,6 +28,7 @@ export async function buildApp() {
   });
 
   await app.register(cors, { origin: env.CORS_ORIGIN, credentials: true });
+  await app.register(multipart, { limits: { fileSize: env.UPLOAD_MAX_BYTES, files: 1 } });
   await app.register(authPlugin);
 
   // Handler de erro central: Zod → 400, erros com statusCode → respectivo código.

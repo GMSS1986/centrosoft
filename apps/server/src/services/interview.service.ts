@@ -52,13 +52,17 @@ export const interviewService = {
     if (!interview) return [];
     const questionnaire = await this.questionnaireFor(interview);
     const answers = await answerService.list(companyId, opportunityId);
-    const byQuestion = new Map(answers.map((a) => [String(a.question), a.value]));
-    return (questionnaire?.questionsSnapshot ?? []).map((q) => ({
-      questionId: String(q.question),
-      text: q.text,
-      type: q.type,
-      answered: byQuestion.has(String(q.question)),
-      value: byQuestion.get(String(q.question)) ?? null,
-    }));
+    const byQuestion = new Map(answers.map((a) => [String(a.question), a]));
+    return (questionnaire?.questionsSnapshot ?? []).map((q) => {
+      const a = byQuestion.get(String(q.question));
+      return {
+        questionId: String(q.question),
+        text: q.text,
+        type: q.type,
+        answered: !!a,
+        value: a?.value ?? null,
+        attachments: a?.attachments ?? [],
+      };
+    });
   },
 };
