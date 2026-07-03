@@ -356,6 +356,7 @@
     "objectiveHint": "Direct answers — saved without calling the AI.",
     "answerPlaceholder": "Your answer...",
     "answerSaved": "Answer saved",
-    "save": "Save"
+    "save": "Save",
+    "contradiction": "Possible contradiction"
   }
 }

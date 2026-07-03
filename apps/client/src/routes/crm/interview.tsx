@@ -8,12 +8,12 @@ import { useInterview } from '@/hooks/use-interview';
 import { streamInterviewMessage } from '@/services/interview.service';
 import { FormPageHeader } from '@/components/shared/form-page-header';
 import { Spinner } from '@/components/shared/spinner';
-import { ChatMessage } from '@/components/crm/chat-message';
+import { ChatMessage, ContradictionNote } from '@/components/crm/chat-message';
 import { ChatInput } from '@/components/crm/chat-input';
 import { ClosedQuestionsPanel } from '@/components/crm/closed-questions-panel';
 import { InterviewScopePanel } from '@/components/crm/interview-scope-panel';
 
-type Msg = { role: 'user' | 'assistant'; content: string };
+type Msg = { role: 'user' | 'assistant'; content: string; kind?: 'contradiction' };
 
 // Entrevista IA (F6a): chat com o agente entrevistador (streaming) sobre a oportunidade.
 // As respostas estruturadas são gravadas no backend; aqui fica a conversa + custo acumulado.
@@ -55,6 +55,8 @@ export function InterviewPage() {
       if (ev.type === 'delta') {
         liveRef.current += ev.text ?? '';
         setLive(liveRef.current);
+      } else if (ev.type === 'contradiction') {
+        setMessages((msgs) => [...msgs, { role: 'assistant', content: ev.message ?? '', kind: 'contradiction' }]);
       } else if (ev.type === 'done') {
         // Flush do turno: lê do ref (evita setState aninhado / duplicação em StrictMode).
         const finalText = liveRef.current;
@@ -102,9 +104,13 @@ export function InterviewPage() {
               </div>
             )}
             <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
-              {messages.map((m, i) => (
-                <ChatMessage key={i} role={m.role} content={m.content} />
-              ))}
+              {messages.map((m, i) =>
+                m.kind === 'contradiction' ? (
+                  <ContradictionNote key={i} text={m.content} />
+                ) : (
+                  <ChatMessage key={i} role={m.role} content={m.content} />
+                ),
+              )}
               {live && <ChatMessage role="assistant" content={live} />}
               <div ref={endRef} />
             </div>

@@ -2,7 +2,7 @@ import { api } from './api';
 import type { AnswerDTO, InterviewDTO, InterviewQuestionDTO, ProposalScopeDTO } from '@app/shared';
 
 export interface InterviewEvent {
-  type: 'delta' | 'answer' | 'done' | 'error';
+  type: 'delta' | 'answer' | 'done' | 'error' | 'contradiction';
   text?: string;
   questionId?: string;
   costUsd?: number;

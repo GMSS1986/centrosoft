@@ -356,6 +356,7 @@
     "objectiveHint": "Respostas diretas — gravadas sem consultar a IA.",
     "answerPlaceholder": "Sua resposta...",
     "answerSaved": "Resposta gravada",
-    "save": "Salvar"
+    "save": "Salvar",
+    "contradiction": "Possível contradição"
   }
 }

@@ -16,6 +16,13 @@ interface AnswerCtx {
   capturedRules: string;
 }
 
+interface Contradiction {
+  questionId: string;
+  previous: string;
+  current: string;
+  note: string;
+}
+
 interface RunTurnArgs {
   history: { role: 'user' | 'assistant'; content: string }[];
   userText: string;
@@ -24,6 +31,7 @@ interface RunTurnArgs {
   clientName: string;
   onText: (delta: string) => void;
   saveAnswer: (questionId: string, value: string, capturedRules: string) => Promise<void>;
+  onContradiction: (c: Contradiction) => void;
 }
 
 interface TurnResult {
@@ -50,6 +58,23 @@ const RECORD_ANSWER_TOOL: Anthropic.Tool = {
   },
 };
 
+const FLAG_CONTRADICTION_TOOL: Anthropic.Tool = {
+  name: 'flag_contradiction',
+  description:
+    'Sinaliza quando uma resposta nova do cliente contradiz uma resposta já capturada. Chame ANTES ' +
+    'de regravar, para a interface destacar a divergência ao usuário. Use o questionId do bloco de perguntas.',
+  input_schema: {
+    type: 'object',
+    properties: {
+      questionId: { type: 'string', description: 'ID da pergunta cuja resposta mudou' },
+      previous: { type: 'string', description: 'O que havia sido dito antes' },
+      current: { type: 'string', description: 'O que o cliente disse agora' },
+      note: { type: 'string', description: 'Observação curta sobre a divergência (opcional)' },
+    },
+    required: ['questionId', 'previous', 'current'],
+  },
+};
+
 function buildSystem(args: RunTurnArgs): string {
   const answered = new Set(args.answers.map((a) => a.questionId));
   const questionsBlock = args.questions
@@ -67,7 +92,7 @@ function buildSystem(args: RunTurnArgs): string {
     '- Fale em português do Brasil, de forma cordial, objetiva e profissional.',
     '- Conduza UMA pergunta por vez; não despeje a lista inteira. Adapte a linguagem ao contexto do cliente.',
     '- Sempre que o cliente responder algo que cubra uma pergunta, chame a tool record_answer com o questionId.',
-    '- Se uma nova resposta contradisser uma anterior, aponte a contradição de forma gentil e confirme antes de regravar.',
+    '- Se uma nova resposta contradisser uma anterior, chame a tool flag_contradiction, aponte a divergência de forma gentil e confirme antes de regravar.',
     '- Quando todas as perguntas estiverem respondidas, faça um breve resumo e informe que a entrevista foi concluída.',
     '',
     'Perguntas do questionário:',
@@ -100,7 +125,7 @@ export async function runInterviewTurn(args: RunTurnArgs): Promise<TurnResult> {
       max_tokens: 8000,
       thinking: { type: 'adaptive' },
       system,
-      tools: [RECORD_ANSWER_TOOL],
+      tools: [RECORD_ANSWER_TOOL, FLAG_CONTRADICTION_TOOL],
       messages,
     });
     stream.on('text', (delta) => {
@@ -118,11 +143,21 @@ export async function runInterviewTurn(args: RunTurnArgs): Promise<TurnResult> {
 
     const toolResults: Anthropic.ToolResultBlockParam[] = [];
     for (const block of msg.content) {
-      if (block.type === 'tool_use' && block.name === 'record_answer') {
+      if (block.type !== 'tool_use') continue;
+      if (block.name === 'record_answer') {
         const input = block.input as { questionId: string; value: string; capturedRules?: string };
         await args.saveAnswer(String(input.questionId), String(input.value ?? ''), input.capturedRules ?? '');
         recorded.push(String(input.questionId));
         toolResults.push({ type: 'tool_result', tool_use_id: block.id, content: 'Resposta registrada.' });
+      } else if (block.name === 'flag_contradiction') {
+        const input = block.input as { questionId: string; previous: string; current: string; note?: string };
+        args.onContradiction({
+          questionId: String(input.questionId),
+          previous: String(input.previous ?? ''),
+          current: String(input.current ?? ''),
+          note: String(input.note ?? ''),
+        });
+        toolResults.push({ type: 'tool_result', tool_use_id: block.id, content: 'Contradição sinalizada.' });
       }
     }
     messages.push({ role: 'user', content: toolResults });

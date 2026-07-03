@@ -134,6 +134,14 @@ Validadas com Zod em `apps/server/src/config/env.ts` — processo aborta se inv�
 > (`InterviewScopePanel`) com botões *Montar pelas respostas* (determinístico) e *Refinar com IA* (agente).
 > **Gatilho:** sob demanda (automático após cada resposta fica como evolução opcional).
 
+> **F6c — Polimento:** (1) **Perguntas closed sem LLM** — `GET /interviews/:id/questions` lista o snapshot
+> + estado de resposta; `POST /interviews/:id/answer` grava resposta `closed` de forma **determinística**
+> (valida no snapshot; consultivas → 400). UI `ClosedQuestionsPanel`. (2) **Contradições na UI** — o
+> entrevistador tem a tool `flag_contradiction`; ao dispará-la, a rota emite o evento SSE
+> `contradiction{questionId, message}` e o chat mostra um card de alerta (`ContradictionNote`). (3) **Custo
+> vs teto** no header (`done` envia `ceilingUsd`). Streaming no client faz *flush* via `useRef` (sem
+> duplicação em StrictMode). **Anexos** (`Answer.attachments`) ficam para uma tarefa dedicada (infra de storage).
+
 > **F5b — Escopo + Motor de preço:** `ProposalScope` é o **snapshot da proposta** (decisão #10).
 > Montagem: marcar um **módulo** inclui suas rotinas `standard`; `extra` entram individualmente
 > (o snapshot em `lines[]` grava cada rotina resolvida do catálogo). O **motor** (`services/pricing.service.ts`,

@@ -316,14 +316,15 @@
         respostas</em> roda a versão determinística (mapeando a <code>suggestedRoutine</code> de cada
         pergunta) e <em>Refinar com IA</em> aciona o agente. Em teste real, ele selecionou apenas as rotinas
         fiscais (NF-e + ICMS) de uma resposta, descartando o que não foi citado.</p>
-      <p>O <strong>polimento (F6c)</strong> começou: perguntas <strong>closed</strong> ganham um
+      <p>O <strong>polimento (F6c)</strong>: perguntas <strong>closed</strong> ganham um
         <em>formulário objetivo</em> na lateral que grava a <code>Answer</code> de forma determinística
         (<code>GET /interviews/:id/questions</code> + <code>POST /interviews/:id/answer</code>) — <strong>sem
-        chamar a IA</strong>, poupando custo; consultivas continuam pela conversa. O header agora mostra o
+        chamar a IA</strong>, poupando custo; consultivas continuam pela conversa. O agente ganhou a tool
+        <code>flag_contradiction</code>: quando uma resposta nova contradiz uma anterior, a rota emite o evento
+        SSE <code>contradiction</code> e o chat mostra um <em>card de alerta</em>. O header exibe o
         <strong>custo vs teto</strong> (<code>US$ x / 2.00</code>).</p>
-      <p class="note">Restante da F6c: detecção de contradições sinalizada na UI (próxima etapa) e anexos
-        por resposta (adiado — depende da infra de storage de F5/F7). Precificação automática a cada resposta
-        segue como evolução opcional.</p>
+      <p class="note">Da F6c resta apenas <strong>anexos por resposta</strong> (adiado — depende da infra de
+        storage de F5/F7). Precificação automática a cada resposta segue como evolução opcional.</p>
     </section>
 
     <section id="estender">

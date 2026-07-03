@@ -126,6 +126,10 @@ export async function interviewRoutes(app: FastifyInstance) {
           });
           send({ type: 'answer', questionId });
         },
+        onContradiction: (c) => {
+          const message = c.note || `"${c.previous}" → "${c.current}"`;
+          send({ type: 'contradiction', questionId: c.questionId, message });
+        },
       });
 
       // Persiste turno + custo.
