@@ -316,9 +316,14 @@
         respostas</em> roda a versão determinística (mapeando a <code>suggestedRoutine</code> de cada
         pergunta) e <em>Refinar com IA</em> aciona o agente. Em teste real, ele selecionou apenas as rotinas
         fiscais (NF-e + ICMS) de uma resposta, descartando o que não foi citado.</p>
-      <p class="note">Falta o polimento (F6c): detecção de contradições na UI, anexos por resposta,
-        indicador de custo vs teto — e, opcionalmente, disparar a precificação automaticamente a cada
-        resposta em vez de sob demanda.</p>
+      <p>O <strong>polimento (F6c)</strong> começou: perguntas <strong>closed</strong> ganham um
+        <em>formulário objetivo</em> na lateral que grava a <code>Answer</code> de forma determinística
+        (<code>GET /interviews/:id/questions</code> + <code>POST /interviews/:id/answer</code>) — <strong>sem
+        chamar a IA</strong>, poupando custo; consultivas continuam pela conversa. O header agora mostra o
+        <strong>custo vs teto</strong> (<code>US$ x / 2.00</code>).</p>
+      <p class="note">Restante da F6c: detecção de contradições sinalizada na UI (próxima etapa) e anexos
+        por resposta (adiado — depende da infra de storage de F5/F7). Precificação automática a cada resposta
+        segue como evolução opcional.</p>
     </section>
 
     <section id="estender">

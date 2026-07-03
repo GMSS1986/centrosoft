@@ -1,4 +1,5 @@
 import { Interview, Opportunity, Questionnaire, type IInterview } from '../models/index.js';
+import { answerService } from './answer.service.js';
 
 // Service Layer: entrevista IA (transcript + custo). A execução do turno (streaming) vive na
 // rota; aqui ficam getOrCreate/get/persistência. Query escopada por company.
@@ -42,5 +43,22 @@ export const interviewService = {
   // Carrega o snapshot de perguntas da versão usada pela entrevista.
   async questionnaireFor(interview: IInterview) {
     return Questionnaire.findOne({ _id: interview.questionnaire, company: interview.company, is_deleted: false });
+  },
+
+  // Perguntas do questionário da entrevista + estado de resposta (F6c). Usado pelo formulário
+  // objetivo (perguntas `closed` capturadas sem LLM). Retorna [] se a entrevista não existe.
+  async listQuestions(companyId: string, opportunityId: string) {
+    const interview = await this.get(companyId, opportunityId);
+    if (!interview) return [];
+    const questionnaire = await this.questionnaireFor(interview);
+    const answers = await answerService.list(companyId, opportunityId);
+    const byQuestion = new Map(answers.map((a) => [String(a.question), a.value]));
+    return (questionnaire?.questionsSnapshot ?? []).map((q) => ({
+      questionId: String(q.question),
+      text: q.text,
+      type: q.type,
+      answered: byQuestion.has(String(q.question)),
+      value: byQuestion.get(String(q.question)) ?? null,
+    }));
   },
 };

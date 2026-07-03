@@ -1,5 +1,5 @@
 import { api } from './api';
-import type { InterviewDTO, ProposalScopeDTO } from '@app/shared';
+import type { AnswerDTO, InterviewDTO, InterviewQuestionDTO, ProposalScopeDTO } from '@app/shared';
 
 export interface InterviewEvent {
   type: 'delta' | 'answer' | 'done' | 'error';
@@ -24,6 +24,16 @@ export const interviewApi = {
   // Refina o escopo com o agente LLM precificador (busca de rotinas + multiplicadores).
   async priceScope(opportunityId: string): Promise<ProposalScopeDTO> {
     const { data } = await api.post<ProposalScopeDTO>(`/interviews/${opportunityId}/price`);
+    return data;
+  },
+  // Perguntas do questionário + estado de resposta (formulário objetivo — perguntas closed).
+  async listQuestions(opportunityId: string): Promise<InterviewQuestionDTO[]> {
+    const { data } = await api.get<InterviewQuestionDTO[]>(`/interviews/${opportunityId}/questions`);
+    return data;
+  },
+  // Captura determinística de uma resposta closed (sem LLM).
+  async saveAnswer(opportunityId: string, questionId: string, value: string): Promise<AnswerDTO> {
+    const { data } = await api.post<AnswerDTO>(`/interviews/${opportunityId}/answer`, { questionId, value });
     return data;
   },
 };

@@ -74,6 +74,8 @@ Validadas com Zod em `apps/server/src/config/env.ts` — processo aborta se inv�
 | POST | `/proposal-scopes/:id/generate` | sim | `proposalScopeService.generate` (congela snapshot + templates ativos; `version`+1; status `generated`) |
 | POST | `/proposal-scopes/:id/pdf` | sim | `pdfService.generateProposalPdf` (só em `generated` → senão 400; devolve `application/pdf`) |
 | GET | `/interviews/:opportunityId` | sim | `interviewService.getOrCreate` (cria a entrevista com saudação; 400 se não há questionário publicado) |
+| GET | `/interviews/:opportunityId/questions` | sim | `interviewService.listQuestions` (perguntas do snapshot + estado de resposta; alimenta o formulário objetivo das `closed`) |
+| POST | `/interviews/:opportunityId/answer` | sim | captura determinística de resposta `closed` (**sem LLM**, sem custo); valida no snapshot que é `closed`; consultivas → 400 |
 | POST | `/interviews/:opportunityId/message` | sim | agente entrevistador via **SSE** (streaming); grava `Answer` via tool; teto de custo por oportunidade |
 | POST | `/interviews/:opportunityId/build-scope` | sim | `pricerService.buildScopeFromAnswers` (F6b determinístico: respostas → `suggestedRoutine` → `ProposalScope` recalculado) |
 | POST | `/interviews/:opportunityId/price` | sim | `pricerService.priceFromInterview` (agente LLM precificador: `search_routines`/`select_routines`/`set_multipliers`; custo no teto) |

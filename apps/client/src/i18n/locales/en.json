@@ -351,6 +351,11 @@
     "refineScope": "Refine with AI",
     "scopeRefined": "Scope refined by AI",
     "scopeBuilt": "Scope updated",
-    "noScopeYet": "No scope yet. Answer a few questions and click \"Build from answers\"."
+    "noScopeYet": "No scope yet. Answer a few questions and click \"Build from answers\".",
+    "objectiveTitle": "Objective questions",
+    "objectiveHint": "Direct answers — saved without calling the AI.",
+    "answerPlaceholder": "Your answer...",
+    "answerSaved": "Answer saved",
+    "save": "Save"
   }
 }

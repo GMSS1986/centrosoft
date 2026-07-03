@@ -10,6 +10,7 @@ import { FormPageHeader } from '@/components/shared/form-page-header';
 import { Spinner } from '@/components/shared/spinner';
 import { ChatMessage } from '@/components/crm/chat-message';
 import { ChatInput } from '@/components/crm/chat-input';
+import { ClosedQuestionsPanel } from '@/components/crm/closed-questions-panel';
 import { InterviewScopePanel } from '@/components/crm/interview-scope-panel';
 
 type Msg = { role: 'user' | 'assistant'; content: string };
@@ -110,6 +111,7 @@ export function InterviewPage() {
             <ChatInput disabled={sending || ceilingReached} onSend={send} />
           </div>
           <div className="lg:w-96 lg:shrink-0 lg:overflow-y-auto" style={{ maxHeight: 'calc(100vh - 220px)' }}>
+            <ClosedQuestionsPanel opportunityId={id} />
             <InterviewScopePanel opportunityId={id} />
           </div>
         </div>

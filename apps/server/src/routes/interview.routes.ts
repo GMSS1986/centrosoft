@@ -8,6 +8,7 @@ import { aiConfigured } from '../ai/client.js';
 import { runInterviewTurn } from '../ai/interviewer.js';
 
 const messageSchema = z.object({ message: z.string().min(1) });
+const answerSchema = z.object({ questionId: z.string().min(1), value: z.string() });
 
 export async function interviewRoutes(app: FastifyInstance) {
   app.addHook('onRequest', app.authenticate);
@@ -17,6 +18,35 @@ export async function interviewRoutes(app: FastifyInstance) {
     const { opportunityId } = req.params as { opportunityId: string };
     const interview = await interviewService.getOrCreate(req.auth.companyId, opportunityId);
     return interview;
+  });
+
+  // Perguntas do questionário + estado de resposta (para o formulário objetivo — perguntas closed).
+  app.get('/:opportunityId/questions', async (req) => {
+    const { opportunityId } = req.params as { opportunityId: string };
+    return interviewService.listQuestions(req.auth.companyId, opportunityId);
+  });
+
+  // Captura determinística de uma resposta `closed` (sem LLM, sem custo). Consultivas só via chat.
+  app.post('/:opportunityId/answer', async (req, reply) => {
+    const { opportunityId } = req.params as { opportunityId: string };
+    const { questionId, value } = answerSchema.parse(req.body);
+    const companyId = req.auth.companyId;
+
+    const interview = await interviewService.get(companyId, opportunityId);
+    if (!interview) return reply.code(400).send({ error: 'Inicie a entrevista antes de responder' });
+
+    const questionnaire = await interviewService.questionnaireFor(interview);
+    const snap = (questionnaire?.questionsSnapshot ?? []).find((q) => String(q.question) === questionId);
+    if (!snap) return reply.code(400).send({ error: 'Pergunta fora do questionário da entrevista' });
+    if (snap.type !== 'closed') return reply.code(400).send({ error: 'Perguntas consultivas são respondidas pela conversa' });
+
+    return answerService.upsert({
+      companyId,
+      opportunityId,
+      questionId,
+      questionnaireVersion: interview.questionnaireVersion,
+      value,
+    });
   });
 
   // Monta/atualiza o escopo (rascunho) a partir das respostas capturadas na entrevista (F6b —

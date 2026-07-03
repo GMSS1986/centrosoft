@@ -32,3 +32,23 @@ export function useRefineScope() {
     },
   });
 }
+
+// Perguntas do questionário + estado de resposta (F6c — formulário objetivo das perguntas closed).
+export function useInterviewQuestions(opportunityId: string) {
+  return useQuery({
+    queryKey: ['interview-questions', opportunityId],
+    queryFn: () => interviewApi.listQuestions(opportunityId),
+    enabled: !!opportunityId,
+    retry: false,
+  });
+}
+
+// Captura determinística de uma resposta closed (sem LLM); invalida a lista de perguntas.
+export function useSaveAnswer(opportunityId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ questionId, value }: { questionId: string; value: string }) =>
+      interviewApi.saveAnswer(opportunityId, questionId, value),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['interview-questions', opportunityId] }),
+  });
+}

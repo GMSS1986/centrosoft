@@ -351,6 +351,11 @@
     "refineScope": "Refinar com IA",
     "scopeRefined": "Escopo refinado pela IA",
     "scopeBuilt": "Escopo atualizado",
-    "noScopeYet": "Nenhum escopo ainda. Responda algumas perguntas e clique em \"Montar pelas respostas\"."
+    "noScopeYet": "Nenhum escopo ainda. Responda algumas perguntas e clique em \"Montar pelas respostas\".",
+    "objectiveTitle": "Perguntas objetivas",
+    "objectiveHint": "Respostas diretas — gravadas sem consultar a IA.",
+    "answerPlaceholder": "Sua resposta...",
+    "answerSaved": "Resposta gravada",
+    "save": "Salvar"
   }
 }

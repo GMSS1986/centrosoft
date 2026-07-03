@@ -312,6 +312,16 @@ export interface AnswerDTO {
   updatedAt: string;
 }
 
+// Pergunta do questionário da entrevista + estado de resposta (F6c). As `closed` são
+// capturadas por formulário determinístico (sem LLM); as `consultative` vêm pela conversa.
+export interface InterviewQuestionDTO {
+  questionId: string;
+  text: string;
+  type: QuestionType;
+  answered: boolean;
+  value: unknown;
+}
+
 export interface ProposalScopeDTO {
   _id: string;
   company: string;
