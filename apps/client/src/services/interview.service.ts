@@ -36,7 +36,36 @@ export const interviewApi = {
     const { data } = await api.post<AnswerDTO>(`/interviews/${opportunityId}/answer`, { questionId, value });
     return data;
   },
+  // Anexa um arquivo à resposta de uma pergunta (F6c — multipart).
+  async uploadAttachment(opportunityId: string, questionId: string, file: File): Promise<{ key: string; name: string; attachments: string[] }> {
+    const fd = new FormData();
+    fd.append('file', file);
+    const { data } = await api.post(`/interviews/${opportunityId}/answer/${questionId}/attachment`, fd);
+    return data;
+  },
+  async deleteAttachment(opportunityId: string, key: string): Promise<{ ok: boolean; attachments: string[] }> {
+    const { data } = await api.delete(`/interviews/${opportunityId}/attachment/${encodeURIComponent(key)}`);
+    return data;
+  },
+  // Download autenticado (blob → objectURL), já que o GET exige o header Authorization.
+  async downloadAttachment(opportunityId: string, key: string, name: string): Promise<void> {
+    const { data } = await api.get(`/interviews/${opportunityId}/attachment/${encodeURIComponent(key)}/download`, {
+      responseType: 'blob',
+    });
+    const url = URL.createObjectURL(data as Blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    a.click();
+    URL.revokeObjectURL(url);
+  },
 };
+
+// Nome exibido de um anexo a partir da key `<uuid>__<nome>`.
+export function attachmentName(key: string): string {
+  const i = key.indexOf('__');
+  return i >= 0 ? key.slice(i + 2) : key;
+}
 
 // Envia uma mensagem e consome a resposta do agente por SSE (fetch + reader — EventSource não
 // permite header Authorization). Cada objeto `data:` é entregue em onEvent.

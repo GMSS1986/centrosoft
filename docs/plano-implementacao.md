@@ -305,14 +305,13 @@ de preço · aviso multi-segmento. **Depende de:** F5a, F4 (preço/multiplicador
 
 ---
 
-### F6 — Entrevista IA ✅  *(fecha o MVP vendável — anexos adiados)*
+### F6 — Entrevista IA ✅  *(fecha o MVP vendável)*
 
 **Objetivo:** agente entrevistador conduz o questionário em conversa natural; agente precificador
 monta/atualiza o escopo em tempo real sobre o motor do F5.
 
 > **Fatiada em 3 sub-entregas:** **F6a** entrevistador + chat ✅ · **F6b** precificador (tool use) ✅ ·
-> **F6c** polimento (closed sem LLM, contradições na UI, custo vs teto) ✅ — **anexos por resposta adiados**
-> (infra de storage F5/F7).
+> **F6c** polimento (closed sem LLM, contradições na UI, custo vs teto, **anexos por resposta**) ✅.
 
 #### F6a — Base da entrevista (entrevistador + Answer + chat) ✅
 
@@ -334,7 +333,7 @@ monta/atualiza o escopo em tempo real sobre o motor do F5.
 > *Refinar com IA*). **Smoke real OK**: o agente buscou e selecionou só as rotinas fiscais (NF-e + ICMS),
 > descartando folha. Gatilho **sob demanda** (automático após cada resposta = evolução opcional na F6c).
 
-#### F6c — Polimento ✅ *(anexos adiados)*
+#### F6c — Polimento ✅
 
 > **Concluída (jul/2026), exceto anexos.** (1) **Perguntas closed sem LLM** — `GET /interviews/:id/questions`
 > (snapshot + estado de resposta) + `POST /interviews/:id/answer` gravam a `Answer` de forma **determinística**
@@ -342,9 +341,10 @@ monta/atualiza o escopo em tempo real sobre o motor do F5.
 > e parte do **risco B** (UX). (2) **Contradições na UI** — tool `flag_contradiction` no entrevistador → evento
 > SSE `contradiction` → card de alerta no chat (`ContradictionNote`), sem mudança de schema. (3) **Custo vs teto**
 > no header (`done` envia `ceilingUsd`) + *flush* do streaming via `useRef` (corrige duplicação em StrictMode).
+> (4) **Anexos por resposta** — `@fastify/multipart` + `utils/storage.ts` (storage local por `UPLOAD_DIR`,
+> trocável por S3; key `<uuid>__<nome>` validada anti path-traversal). Endpoints upload/download/delete
+> escopados por empresa; UI de anexos nas linhas das perguntas objetivas. Smoke E2E verde.
 > Docs `reference.md` + `index.html` sincronizados. Build verde.
-> **Adiado:** **anexos por resposta** (`Answer.attachments`) — depende da infra de storage (`@fastify/multipart`
-> + `utils/storage.ts`) atribuída a F5/F7; tratado como tarefa dedicada.
 
 **Models**
 - `Answer`: `company`(ref,idx) · `opportunity`(ref) · `question`(ref) · `questionnaireVersion`(number) ·

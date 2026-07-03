@@ -52,3 +52,22 @@ export function useSaveAnswer(opportunityId: string) {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['interview-questions', opportunityId] }),
   });
 }
+
+// Anexa um arquivo a uma pergunta (F6c); invalida a lista de perguntas.
+export function useUploadAttachment(opportunityId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ questionId, file }: { questionId: string; file: File }) =>
+      interviewApi.uploadAttachment(opportunityId, questionId, file),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['interview-questions', opportunityId] }),
+  });
+}
+
+// Remove um anexo; invalida a lista de perguntas.
+export function useDeleteAttachment(opportunityId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (key: string) => interviewApi.deleteAttachment(opportunityId, key),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['interview-questions', opportunityId] }),
+  });
+}

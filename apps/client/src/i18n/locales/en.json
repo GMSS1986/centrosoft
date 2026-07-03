@@ -357,6 +357,10 @@
     "answerPlaceholder": "Your answer...",
     "answerSaved": "Answer saved",
     "save": "Save",
-    "contradiction": "Possible contradiction"
+    "contradiction": "Possible contradiction",
+    "attach": "Attach file",
+    "attachSaved": "Attachment uploaded",
+    "download": "Download",
+    "removeAttachment": "Remove attachment"
   }
 }

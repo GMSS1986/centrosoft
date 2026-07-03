@@ -323,8 +323,10 @@
         <code>flag_contradiction</code>: quando uma resposta nova contradiz uma anterior, a rota emite o evento
         SSE <code>contradiction</code> e o chat mostra um <em>card de alerta</em>. O header exibe o
         <strong>custo vs teto</strong> (<code>US$ x / 2.00</code>).</p>
-      <p class="note">Da F6c resta apenas <strong>anexos por resposta</strong> (adiado — depende da infra de
-        storage de F5/F7). Precificação automática a cada resposta segue como evolução opcional.</p>
+      <p>Por fim, <strong>anexos por resposta</strong>: cada pergunta objetiva aceita arquivos
+        (<code>@fastify/multipart</code> + <code>utils/storage.ts</code>, storage local trocável por S3),
+        guardados como <code>Answer.attachments</code> e servidos por download autenticado escopado por empresa.</p>
+      <p class="note">F6c completa. Precificação automática a cada resposta segue como evolução opcional.</p>
     </section>
 
     <section id="estender">
